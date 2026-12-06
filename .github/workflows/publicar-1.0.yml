@@ -1,0 +1,92 @@
+name: Publicar AyusOS Rolling 1.0
+
+on:
+  push:
+    branches: [main]
+    paths: ['releases/1.0.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ayusos-rolling-v1.0
+  cancel-in-progress: false
+
+jobs:
+  iso:
+    uses: julioayusoalende-hue/AyusOS-Linux/.github/workflows/build.yml@53c27212b8f238d4bf9bd5e0527d27539cd568b6
+    with:
+      source_revision: 53c27212b8f238d4bf9bd5e0527d27539cd568b6
+
+  release:
+    name: Publicar la ISO de la versión estable
+    needs: iso
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      SOURCE_SHA: 53c27212b8f238d4bf9bd5e0527d27539cd568b6
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@v6
+        with:
+          repository: julioayusoalende-hue/AyusOS-Linux
+          ref: ${{ env.SOURCE_SHA }}
+          path: source
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ayusos-rolling-desktop-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/ayusos-artifact
+
+      - name: Verificar la ISO y preparar los archivos
+        shell: bash
+        run: |
+          bash source/branding/releases/prepare-release.sh "$RUNNER_TEMP/ayusos-artifact" "$RUNNER_TEMP/ayusos-release" 1.0
+          cp releases/1.0.md "$RUNNER_TEMP/ayusos-notas.md"
+          {
+              printf '\nLas 20 pruebas de instalación de la ISO se completaron correctamente. [Compilación y pruebas](%s/%s/actions/runs/%s)\n\n' \
+                  "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+              printf '[Código fuente de la imagen](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/%s)\n' "$SOURCE_SHA"
+          } >> "$RUNNER_TEMP/ayusos-notas.md"
+
+      - name: Publicar tras comprobar el SHA-256 de los cuatro archivos cargados
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=v1.0
+          iso=ayusos-rolling-1.0-x86_64.iso
+          assets=("$iso.part-01" "$iso.part-02" "$iso.parts.sha256" "$iso.sha256")
+          cd "$RUNNER_TEMP/ayusos-release"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+              gh release create "$tag" --draft --target "$GITHUB_SHA" --title 'AyusOS Rolling Release 1.0' \
+                  --notes-file "$RUNNER_TEMP/ayusos-notas.md"
+          fi
+          draft=$(gh release view "$tag" --json isDraft --jq '.isDraft')
+          if [[ "$draft" == true ]]; then
+              gh release upload "$tag" --clobber -- "${assets[@]}"
+          fi
+          release_id=$(gh api "repos/$GH_REPO/releases" --jq '.[] | select(.tag_name == "v1.0") | .id')
+          gh api "repos/$GH_REPO/releases/$release_id/assets" > "$RUNNER_TEMP/ayusos-uploaded.json"
+          for asset in "${assets[@]}"; do
+              digest="sha256:$(sha256sum "$asset" | cut -d' ' -f1)"
+              jq -e --arg name "$asset" --arg digest "$digest" \
+                  'any(.[]; .name == $name and .state == "uploaded" and .digest == $digest)' \
+                  "$RUNNER_TEMP/ayusos-uploaded.json" >/dev/null
+          done
+          if [[ "$draft" == true ]]; then
+              gh release edit "$tag" --draft=false --prerelease=false --latest
+          fi
+          release_url=$(gh release view "$tag" --json isDraft,isPrerelease,url \
+              --jq 'select(.isDraft == false and .isPrerelease == false) | .url')
+          test "$release_url" = "$GITHUB_SERVER_URL/$GH_REPO/releases/tag/$tag"
+          printf '%s\n' "$release_url" | tee -a "$GITHUB_STEP_SUMMARY"
