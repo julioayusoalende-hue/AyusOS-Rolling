@@ -16,7 +16,15 @@ AyusOS Rolling Release es la edición de actualización continua de AyusOS para 
 | --- | --- |
 | ![Fondo Falla de Jade en colores claros y con una firma pequeña de AyusOS](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/feature/ayusos-cachyos-kde/branding/wallpapers/falla-de-jade/claro.jpg) | ![Fondo Anillo de Bruma en verde oscuro con el emblema de AyusOS](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/feature/ayusos-cachyos-kde/branding/wallpapers/anillo-de-bruma/oscuro.jpg) |
 
-[Ver las cuatro versiones de los fondos](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/feature/ayusos-cachyos-kde/branding/wallpapers)
+| Costa del Flysch · claro | Costa del Flysch · oscuro |
+| --- | --- |
+| ![Costa vasca al amanecer con el logotipo de AyusOS](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/feature/ayusos-cachyos-kde/branding/wallpapers/costa-del-flysch/claro.jpg) | ![Costa vasca a la hora azul con el logotipo de AyusOS](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/feature/ayusos-cachyos-kde/branding/wallpapers/costa-del-flysch/oscuro.jpg) |
+
+| Patio de Azahar · claro | Patio de Azahar · oscuro |
+| --- | --- |
+| ![Patio andaluz con naranjos y patio de agua a la luz de la tarde](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/feature/ayusos-cachyos-kde/branding/wallpapers/patio-de-azahar/claro.jpg) | ![Patio andaluz con naranjos y reflejos a la hora azul](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/feature/ayusos-cachyos-kde/branding/wallpapers/patio-de-azahar/oscuro.jpg) |
+
+[Ver la colección de AyusOS Rolling](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/feature/ayusos-cachyos-kde/branding/wallpapers)
 
 ## AyusOS Rolling y AyusOS Debian
 
@@ -52,8 +60,8 @@ Tras descargar la ISO completa y su archivo SHA-256 en el mismo directorio, veri
 - **AyusOS Bienvenida** abre los ajustes y el instalador de aplicaciones desde el sistema instalado.
 - **AyusOS Software** ofrece un catálogo de aplicaciones. **AyusOS Update** avisa cuando hay actualizaciones.
 - Ghostty es la terminal predeterminada. Se incluyen Dolphin, Okular, Thunderbird, GIMP, qBittorrent, htop y btop.
-- Plasma incluye la colección de fondos verdes de AyusOS y un tema de iconos basado en Papirus Dark con carpetas teal.
-- **Falla de Jade** y **Anillo de Bruma** tienen variantes clara y oscura. Se pueden elegir en las preferencias del fondo de Plasma y alternar con el esquema de color del escritorio.
+- Plasma usa un tema de iconos basado en Papirus Dark con carpetas teal. El lanzador lleva el símbolo de AyusOS simplificado para el panel.
+- La colección de fondos del paquete `ayusos-branding` conserva el fondo predeterminado en 3840 × 2160 y ofrece **Falla de Jade**, **Anillo de Bruma**, **Costa del Flysch** y **Patio de Azahar** en 2560 × 1440. Las cuatro parejas se pueden elegir en Plasma y alternan con el esquema claro y oscuro.
 
 ## Código y soporte
 
