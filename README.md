@@ -2,6 +2,27 @@
 
 AyusOS Rolling Release es la edición de actualización continua de AyusOS para equipos x86‑64. Incluye KDE Plasma, el instalador Calamares y una sesión Live para probar el escritorio antes de instalar.
 
+## Galería
+
+| Falla de Jade · claro | Anillo de Bruma · oscuro |
+| --- | --- |
+| ![Fondo Falla de Jade en colores claros y con una firma pequeña de AyusOS](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/feature/ayusos-cachyos-kde/branding/wallpapers/falla-de-jade/claro.jpg) | ![Fondo Anillo de Bruma en verde oscuro con el emblema de AyusOS](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/feature/ayusos-cachyos-kde/branding/wallpapers/anillo-de-bruma/oscuro.jpg) |
+
+[Ver las cuatro versiones de los fondos](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/feature/ayusos-cachyos-kde/branding/wallpapers)
+
+## AyusOS Rolling y AyusOS Debian
+
+| | AyusOS Rolling Release | AyusOS Linux 1.5 |
+| --- | --- | --- |
+| Base | Arch Linux con el conjunto de paquetes de CachyOS | Debian 13 «trixie» estable |
+| Actualizaciones | Continuas con pacman | Actualizaciones de Debian estable con APT |
+| Escritorio | KDE Plasma y Dolphin | GNOME y Archivos |
+| Aplicaciones de mantenimiento | AyusOS Bienvenida, AyusOS Software y AyusOS Update | AiO Debian GUI |
+| Aspecto | Paleta teal, Papirus Dark, fondos verdes y parejas claro/oscuro | Personalización de GNOME y colección de fondos de AyusOS |
+| Prueba e instalación | Sesión Live con Calamares y opciones de gestor de arranque | Sesión Live GNOME con Calamares |
+
+[AyusOS Linux 1.5, edición Debian](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/v1.5-recovery)
+
 ## Descargar y verificar la ISO
 
 1. Abre [las compilaciones de AyusOS Rolling en GitHub Actions](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/workflows/build.yml?query=branch%3Afeature%2Fayusos-cachyos-kde) y selecciona la última que haya terminado correctamente.
@@ -21,10 +42,7 @@ AyusOS Rolling Release es la edición de actualización continua de AyusOS para 
 - **AyusOS Software** ofrece un catálogo de aplicaciones. **AyusOS Update** avisa cuando hay actualizaciones.
 - Ghostty es la terminal predeterminada. Se incluyen Dolphin, Okular, Thunderbird, GIMP, qBittorrent, htop y btop.
 - Plasma incluye la colección de fondos verdes de AyusOS y un tema de iconos basado en Papirus Dark con carpetas teal.
-
-## Fondos originales
-
-**Falla de Jade** y **Anillo de Bruma** incluyen versiones clara y oscura con el emblema de AyusOS. En las preferencias del fondo de Plasma puedes elegir la pareja y vincularla al esquema de color del escritorio. [Ver y descargar los fondos](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/feature/ayusos-cachyos-kde/branding/wallpapers)
+- **Falla de Jade** y **Anillo de Bruma** tienen variantes clara y oscura. Se pueden elegir en las preferencias del fondo de Plasma y alternar con el esquema de color del escritorio.
 
 ## Código y soporte
 
