@@ -2,7 +2,15 @@
 
 AyusOS Rolling Release es la edición de actualización continua de AyusOS para equipos x86‑64. Incluye KDE Plasma, el instalador Calamares y una sesión Live para probar el escritorio antes de instalar.
 
-## Galería
+## Escritorio e instalación
+
+| Sesión Live con KDE Plasma | Selección de escritorio en Calamares |
+| --- | --- |
+| ![AyusOS Bienvenida y el fondo verde en la sesión Live](docs/capturas/plasma-live.png) | ![KDE Plasma como única opción de escritorio de AyusOS Rolling](docs/capturas/calamares-plasma.png) |
+
+![Diapositiva de AyusOS Software en el recorrido de Calamares](docs/capturas/calamares-recorrido.png)
+
+## Galería de fondos
 
 | Falla de Jade · claro | Anillo de Bruma · oscuro |
 | --- | --- |
