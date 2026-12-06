@@ -33,9 +33,12 @@ AyusOS Rolling Release es la edición de actualización continua de AyusOS para 
 
 ## Descargar y verificar la ISO
 
-1. Abre [las compilaciones de AyusOS Rolling en GitHub Actions](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/workflows/build.yml?query=branch%3Afeature%2Fayusos-cachyos-kde) y selecciona la última que haya terminado correctamente.
-2. Descarga el archivo `ayusos-rolling-desktop-…` de la sección **Artifacts**. GitHub pide iniciar sesión para descargarlo.
-3. Extrae el ZIP y comprueba la ISO desde el directorio extraído con `sha256sum -c *.iso.sha256`.
+**AyusOS Rolling Release 1.0 BETA1** para equipos x86-64.
+
+- [Descargar la ISO completa en SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/rolling/1.0-beta1/ayusos-rolling-1.0-beta1-x86_64.iso) · [SHA-256 de la ISO](https://downloads.sourceforge.net/project/ayusos-linux/rolling/1.0-beta1/ayusos-rolling-1.0-beta1-x86_64.iso.sha256)
+- [Descargar las dos partes en GitHub y consultar las instrucciones de verificación](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.0-beta1)
+
+Tras descargar la ISO completa y su archivo SHA-256 en el mismo directorio, verifica la imagen con `sha256sum -c ayusos-rolling-1.0-beta1-x86_64.iso.sha256`.
 
 ## Probar e instalar
 
@@ -53,6 +56,8 @@ AyusOS Rolling Release es la edición de actualización continua de AyusOS para 
 - **Falla de Jade** y **Anillo de Bruma** tienen variantes clara y oscura. Se pueden elegir en las preferencias del fondo de Plasma y alternar con el esquema de color del escritorio.
 
 ## Código y soporte
+
+El repositorio de AyusOS comprueba cada tres horas las versiones de las aplicaciones de origen. Cuando detecta cambios, compila, prueba y firma los paquetes antes de publicarlos. [Automatización de los paquetes](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/workflows/pacman.yml)
 
 - [Código fuente de la edición Rolling](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/feature/ayusos-cachyos-kde)
 - [Procedimiento automatizado para compilar la ISO](https://github.com/julioayusoalende-hue/AyusOS-Linux/blob/feature/ayusos-cachyos-kde/.github/workflows/build.yml)
