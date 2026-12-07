@@ -24,6 +24,8 @@ AyusOS Rolling Release es la edición de actualización continua de AyusOS para 
 | --- | --- |
 | ![Patio andaluz con naranjos y patio de agua a la luz de la tarde](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/feature/ayusos-cachyos-kde/branding/wallpapers/patio-de-azahar/claro.jpg) | ![Patio andaluz con naranjos y reflejos a la hora azul](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/feature/ayusos-cachyos-kde/branding/wallpapers/patio-de-azahar/oscuro.jpg) |
 
+La colección también incluye [Teide de Obsidiana](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/feature/ayusos-cachyos-kde/branding/wallpapers/teide-de-obsidiana), [Lavanda de la Alcarria](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/feature/ayusos-cachyos-kde/branding/wallpapers/lavanda-de-la-alcarria) y [Pulso de Terminal](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/feature/ayusos-cachyos-kde/branding/wallpapers/pulso-de-terminal).
+
 [Ver la colección de AyusOS Rolling](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/feature/ayusos-cachyos-kde/branding/wallpapers)
 
 ## AyusOS Rolling y AyusOS Debian
@@ -62,7 +64,8 @@ Versión anterior · [1.0 BETA1 en GitHub](https://github.com/julioayusoalende-h
 - **AyusOS Software** ofrece un catálogo de aplicaciones. **AyusOS Update** avisa cuando hay actualizaciones.
 - Ghostty es la terminal predeterminada. Se incluyen Dolphin, Okular, Thunderbird, GIMP, qBittorrent, htop y btop.
 - Plasma usa un tema de iconos basado en Papirus Dark con carpetas teal. El lanzador lleva el símbolo de AyusOS simplificado para el panel.
-- La colección de fondos del paquete `ayusos-branding` conserva el fondo predeterminado en 3840 × 2160 y ofrece **Falla de Jade**, **Anillo de Bruma**, **Costa del Flysch** y **Patio de Azahar** en 2560 × 1440. Las cuatro parejas se pueden elegir en Plasma y alternan con el esquema claro y oscuro.
+- `ayusos-branding` conserva el fondo predeterminado en 3840 × 2160 e incluye siete parejas claro y oscuro en 2560 × 1440 para Plasma.
+- Los fondos y la configuración predeterminada de Fastfetch se actualizan con `sudo pacman -Syu`. Fastfetch da prioridad al archivo personal `~/.config/fastfetch/config.jsonc` cuando existe.
 
 ## Código y soporte
 
