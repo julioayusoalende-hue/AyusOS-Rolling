@@ -41,12 +41,12 @@ AyusOS Rolling Release es la edición de actualización continua de AyusOS para 
 
 ## Descargar y verificar la ISO
 
-**AyusOS Rolling Release 1.0 BETA1** para equipos x86-64.
+**AyusOS Rolling Release 1.0 estable** para equipos x86-64.
 
-- [Descargar la ISO completa en SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/rolling/1.0-beta1/ayusos-rolling-1.0-beta1-x86_64.iso) · [SHA-256 de la ISO](https://downloads.sourceforge.net/project/ayusos-linux/rolling/1.0-beta1/ayusos-rolling-1.0-beta1-x86_64.iso.sha256)
-- [Descargar las dos partes en GitHub y consultar las instrucciones de verificación](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.0-beta1)
+- [Descargar en GitHub](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.0). La publicación contiene las dos partes de la ISO, las sumas SHA-256 y los pasos para unirlas.
+- [Pruebas de instalación de la versión estable](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/47711948967). Pasaron las 20 combinaciones de gestor de arranque y sistema de archivos.
 
-Tras descargar la ISO completa y su archivo SHA-256 en el mismo directorio, verifica la imagen con `sha256sum -c ayusos-rolling-1.0-beta1-x86_64.iso.sha256`.
+Versión anterior · [1.0 BETA1 en GitHub](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.0-beta1) · [ISO de 1.0 BETA1 en SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/rolling/1.0-beta1/ayusos-rolling-1.0-beta1-x86_64.iso)
 
 ## Probar e instalar
 
