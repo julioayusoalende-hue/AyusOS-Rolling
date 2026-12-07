@@ -1,0 +1,64 @@
+name: Añadir las descargas de SourceForge a las releases
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/enlaces-sourceforge.yml', 'scripts/sourceforge.sh']
+  release:
+    types: [published]
+  schedule:
+    - cron: '21,51 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ayusos-rolling-enlaces-sourceforge
+  cancel-in-progress: false
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Añadir los enlaces de los espejos verificados
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BOOTSTRAP: ${{ github.event_name == 'push' }}
+        run: |
+          set -euo pipefail
+          manifest=$(bash scripts/sourceforge.sh list)
+          work=$(mktemp -d)
+          trap 'rm -r -- "$work"' EXIT
+          attempts=1
+          if [[ "$BOOTSTRAP" == true ]]; then attempts=25; fi
+          while IFS=$'\t' read -r tag iso url size id; do
+              available=false
+              for ((attempt=1; attempt<=attempts; attempt++)); do
+                  if bash scripts/sourceforge.sh verify "$tag" "$iso" "$url" "$size" "$work" 2>/dev/null; then
+                      available=true
+                      break
+                  fi
+                  if ((attempt < attempts)); then sleep 20; fi
+              done
+              if [[ "$available" != true ]]; then
+                  printf 'El espejo de %s sigue pendiente de verificación.\n' "$tag"
+                  continue
+              fi
+              release=$(gh api "repos/$GH_REPO/releases/$id")
+              jq -e --arg tag "$tag" '.draft == false and .tag_name == $tag' <<< "$release" >/dev/null
+              jq -r '.body // ""' <<< "$release" > "$work/notes.md"
+              if grep -Fq -- "]($url)" "$work/notes.md"; then continue; fi
+              printf '\n## Descarga en SourceForge\n\n[ISO completa en SourceForge](%s) · [SHA-256](%s.sha256)\n' \
+                  "$url" "$url" >> "$work/notes.md"
+              gh release edit "$tag" --notes-file "$work/notes.md"
+              gh release view "$tag" --json body --jq .body > "$work/published.md"
+              grep -Fq -- "]($url)" "$work/published.md"
+          done < <(jq -r '.include[] | [.tag,.iso,.url,.size,.id] | @tsv' <<< "$manifest")
