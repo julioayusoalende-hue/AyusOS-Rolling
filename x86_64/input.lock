@@ -5,7 +5,7 @@ update|cachy-update|4.5.1-1|https://github.com/CachyOS/cachy-update.git|638c0267
 planificador|scx-manager|1.17.1-1|https://github.com/CachyOS/scx-manager.git|67cecd9ae91b1d02dc1426349ffe9f43774494e6
 kernel|cachyos-kernel-manager|1.19.0-1|https://github.com/CachyOS/kernel-manager.git|6b4a373e6a4e7295a0803034e597c4f2a055a411
 pacman 7.1.0.r9.g54d9411-6
-glibc 2.44+r78+gfcfb867c58ab-1
+glibc 2.44+r95+ga19add984c22-1
 glib2 2.90.2-1
 qt6-base 6.12.1-1
 qt6-declarative 6.12.1-1
