@@ -7,7 +7,7 @@ kernel|cachyos-kernel-manager|1.19.0-1|https://github.com/CachyOS/kernel-manager
 pacman 7.1.0.r9.g54d9411-6
 glibc 2.44+r95+ga19add984c22-1
 glib2 2.90.2-1
-qt6-base 6.12.1-1
+qt6-base 6.12.1-2
 qt6-declarative 6.12.1-1
 appstream-qt 1.2.3-1
 rust 1:1.100.1-1
