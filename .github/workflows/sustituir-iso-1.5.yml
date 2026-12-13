@@ -1,0 +1,110 @@
+name: Sustituir la ISO estable de AyusOS Rolling 1.5
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/sustituir-iso-1.5.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ayusos-rolling-v1.5
+  cancel-in-progress: false
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 115
+    env:
+      GH_REPO: ${{ github.repository }}
+      SOURCE_REPO: julioayusoalende-hue/AyusOS-Linux
+      SOURCE_SHA: c12646d9ec1f8759960f7e166379086ec7882dca
+      SOURCE_RUN: '49092376910'
+    steps:
+      - name: Esperar las pruebas de instalación
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..100}; do
+            run=$(gh api "repos/$SOURCE_REPO/actions/runs/$SOURCE_RUN")
+            jq -e --arg sha "$SOURCE_SHA" '.head_sha == $sha' <<< "$run" >/dev/null
+            if [[ $(jq -r .status <<< "$run") == completed ]]; then
+              jq -e '.conclusion == "success"' <<< "$run" >/dev/null
+              gh api --paginate "repos/$SOURCE_REPO/actions/runs/$SOURCE_RUN/jobs?per_page=100" |
+                jq -es '[.[].jobs[] | select(.name | startswith("Testing ("))] | length == 20 and all(.conclusion == "success")' >/dev/null
+              exit 0
+            fi
+            sleep 45
+          done
+          exit 1
+      - uses: actions/checkout@v6
+        with:
+          repository: julioayusoalende-hue/AyusOS-Linux
+          ref: ${{ env.SOURCE_SHA }}
+          path: source
+          persist-credentials: false
+      - name: Verificar la imagen y el repositorio firmado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          asset=$(gh api "repos/$SOURCE_REPO/actions/runs/$SOURCE_RUN/artifacts" |
+            jq -ec '[.artifacts[] | select(.expired == false and (.name | startswith("ayusos-rolling-1.5.1-desktop-")))] | select(length == 1) | .[0]')
+          id=$(jq -r .id <<< "$asset")
+          suite=$(gh api "repos/$SOURCE_REPO/actions/runs/$SOURCE_RUN" --jq .check_suite_id)
+          curl -fLS --retry 4 --proto '=https' --proto-redir '=https' \
+            "https://nightly.link/$SOURCE_REPO/suites/$suite/artifacts/$id" -o "$RUNNER_TEMP/iso.zip"
+          digest=$(jq -r .digest <<< "$asset")
+          [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]]
+          printf '%s  %s\n' "${digest#sha256:}" "$RUNNER_TEMP/iso.zip" | sha256sum --strict -c
+          mkdir "$RUNNER_TEMP/image"
+          unzip -q "$RUNNER_TEMP/iso.zip" -d "$RUNNER_TEMP/image"
+          rm -- "$RUNNER_TEMP/iso.zip"
+          sudo apt-get -qq update
+          sudo apt-get -qq install squashfs-tools libarchive-tools
+          images=("$RUNNER_TEMP/image/"*.iso)
+          test "${#images[@]}" -eq 1
+          bsdtar -xOf "${images[0]}" arch/x86_64/airootfs.sfs > "$RUNNER_TEMP/airootfs.sfs"
+          unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" etc/pacman.conf > "$RUNNER_TEMP/pacman.conf"
+          grep -Fxq 'Include = /etc/pacman.d/ayusos.conf' "$RUNNER_TEMP/pacman.conf"
+          unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" etc/pacman.d/ayusos.conf |
+            cmp - source/branding/packages/ayusos.conf
+          unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" usr/share/pacman/keyrings/ayusos.asc |
+            cmp - source/branding/packages/ayusos.asc
+          unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" usr/lib/calamares/modules/ayusosbranding/main.py |
+            cmp - source/archiso/airootfs/usr/lib/calamares/modules/ayusosbranding/main.py
+          rm -- "$RUNNER_TEMP/airootfs.sfs"
+          bash source/branding/releases/prepare-release.sh "$RUNNER_TEMP/image" "$RUNNER_TEMP/release" 1.5
+      - name: Sustituir los archivos de v1.5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=v1.5
+          iso=ayusos-rolling-1.5-x86_64.iso
+          assets=("$iso.part-01" "$iso.part-02" "$iso.parts.sha256" "$iso.sha256")
+          gh release view "$tag" --json body --jq .body > "$RUNNER_TEMP/previous.md"
+          cd "$RUNNER_TEMP/release"
+          gh release upload "$tag" --clobber -- "${assets[@]}"
+          gh api "repos/$GH_REPO/releases/tags/$tag" --jq .assets > "$RUNNER_TEMP/assets.json"
+          for asset in "${assets[@]}"; do
+            digest="sha256:$(sha256sum "$asset" | cut -d' ' -f1)"
+            jq -e --arg name "$asset" --arg digest "$digest" \
+              'any(.[]; .name == $name and .state == "uploaded" and .digest == $digest)' \
+              "$RUNNER_TEMP/assets.json" >/dev/null
+          done
+          awk '
+            /^## Descarga en SourceForge$/ || /^## Imagen corregida$/ { skip=1; next }
+            /^## / { skip=0 }
+            !skip && !/^Las 20 pruebas de instalación/ && !/^\[Código fuente de la imagen\]/ {
+              gsub(/Limine Editor 0\.1\.5/, "Limine Editor 0.1.6")
+              print
+            }
+          ' "$RUNNER_TEMP/previous.md" > "$RUNNER_TEMP/notes.md"
+          {
+            printf '\n## Imagen corregida\n\n'
+            printf 'La ISO verificada de AyusOS Rolling 1.5 activa el repositorio firmado de AyusOS en el live y en las instalaciones nuevas. Incluye Limine Editor 0.1.6. Usa los SHA-256 publicados con esta imagen para verificar tu descarga.\n\n'
+            printf 'Si ya instalaste la imagen anterior, consulta la [guía del repositorio](https://github.com/julioayusoalende-hue/AyusOS-Rolling#actualizar-limine-editor).\n\n'
+            printf '[Compilación y pruebas](https://github.com/%s/actions/runs/%s) · [Código fuente](https://github.com/%s/tree/%s)\n' \
+              "$SOURCE_REPO" "$SOURCE_RUN" "$SOURCE_REPO" "$SOURCE_SHA"
+          } >> "$RUNNER_TEMP/notes.md"
+          gh release edit "$tag" --notes-file "$RUNNER_TEMP/notes.md"
