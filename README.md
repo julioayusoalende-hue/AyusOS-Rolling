@@ -71,6 +71,29 @@ Ediciones anteriores · [1.0 estable](https://github.com/julioayusoalende-hue/Ay
 - `ayusos-branding` conserva el fondo predeterminado en 3840 × 2160 e incluye siete parejas claro y oscuro en 2560 × 1440 para Plasma.
 - Los fondos y la configuración predeterminada de Fastfetch se actualizan con `sudo pacman -Syu`. Fastfetch da prioridad al archivo personal `~/.config/fastfetch/config.jsonc` cuando existe.
 
+## Actualizar Limine Editor
+
+Limine Editor se distribuye desde el repositorio firmado `[ayusos]`. El publicador busca nuevas versiones estables del editor cada tres horas. Las versiones publicadas llegan con la actualización normal del sistema mediante AyusOS Update o `sudo pacman -Syu`.
+
+Si instalaste desde la ISO 1.5, comprueba los repositorios habilitados con `pacman-conf --repo-list`. Si falta `ayusos`, actívalo una sola vez. Ejecuta este bloque en el sistema instalado. Descarga los tres archivos de una revisión fija del proyecto y usa el activador oficial, que comprueba la huella de la clave y exige firmas para el índice y los paquetes.
+
+```bash
+(
+  set -e
+  carpeta=$(mktemp -d)
+  trap 'rm -rf -- "$carpeta"' EXIT
+  origen=https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/dcef750936e41db35d82e1313457cfb6cdd94da7/branding/packages
+  for archivo in enable-repository.sh ayusos.asc ayusos.conf; do
+    curl -fsSL "$origen/$archivo" -o "$carpeta/$archivo"
+  done
+  printf '%s  %s\n' b4fb86fecebd399d788fc4d9801bb896639cb75fbd5546305e657d6865401201 "$carpeta/enable-repository.sh" | sha256sum -c
+  sudo bash "$carpeta/enable-repository.sh"
+  sudo pacman -Syu
+)
+```
+
+Comprueba la versión instalada con `pacman -Q limine-editor`.
+
 ## Código y soporte
 
 Cada release de AyusOS Rolling con una ISO se replica en SourceForge. El enlace a la imagen completa y su suma SHA-256 se añade a la publicación de GitHub tras verificar el espejo. [Automatización de los enlaces](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/workflows/enlaces-sourceforge.yml)
