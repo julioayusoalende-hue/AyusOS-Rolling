@@ -22,6 +22,7 @@ jobs:
     outputs:
       publish: ${{ steps.inputs.outputs.publish }}
       source_sha: ${{ steps.inputs.outputs.source_sha }}
+      limine_version: ${{ steps.inputs.outputs.limine_version }}
     steps:
       - name: Preparar herramientas y validar el repositorio de origen
         run: |
@@ -29,7 +30,7 @@ jobs:
           pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
           pacman-key --lsign-key F3B607488DB35A47
           sed -i '/^\[core\]$/i[cachyos]\nServer = https://mirror.cachyos.org/repo/$arch/$repo\n' /etc/pacman.conf
-          pacman -Syu --noconfirm --needed git rust meson clang gtk3 fastfetch cmake ninja qt6-declarative qt6-tools appstream-qt vulkan-headers imagemagick polkit-qt6 ttf-dejavu patchelf
+          pacman -Syu --noconfirm --needed git rust meson clang gtk3 fastfetch cmake ninja qt6-declarative qt6-tools appstream-qt vulkan-headers imagemagick polkit-qt6 ttf-dejavu patchelf python-pyqt5
 
       - uses: actions/checkout@v6
         with:
@@ -41,15 +42,23 @@ jobs:
       - name: Detectar cambios de versiones y dependencias
         id: inputs
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE/source"
           bash source/branding/apps/resolve-upstream.sh > upstream.tsv
+          limine_tag=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+              https://api.github.com/repos/julioayusoalende-hue/limine-editor/releases/latest \
+              | sed -nE 's/.*"tag_name": *"(v[0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' | head -1)
+          [[ $limine_tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          printf 'limine_version=%s\n' "${limine_tag#v}" >> "$GITHUB_OUTPUT"
           source_sha=$(git -C source rev-parse HEAD)
           printf 'source_sha=%s\n' "$source_sha" >> "$GITHUB_OUTPUT"
           mkdir candidate
           {
               printf '%s\n' "$source_sha"
               cat upstream.tsv
+              printf 'limine-editor %s\n' "$limine_tag"
               pacman -Q pacman glibc glib2 qt6-base qt6-declarative appstream-qt rust
               printf 'gtk3 %s\n' "$(pkg-config --modversion gtk+-3.0)"
           } > candidate/input.lock
@@ -76,6 +85,7 @@ jobs:
           runuser -u builder -- env AYUSOS_UPSTREAM_MANIFEST="$manifest" bash source/branding/apps/build.sh /tmp/ayusos-apps
           runuser -u builder -- env AYUSOS_UPSTREAM_MANIFEST="$manifest" \
               AYUSOS_PACKAGE_VERSION="$(date -u +%Y.%m.%d).${GITHUB_RUN_NUMBER}" \
+              LIMINE_EDITOR_VERSION="${{ steps.inputs.outputs.limine_version }}" \
               bash source/branding/packages/build.sh /tmp/ayusos-apps /var/cache/pacman/pkg candidate /tmp/ayusos-debian
 
       - name: Instalar y verificar los paquetes candidatos
@@ -97,6 +107,8 @@ jobs:
               test -s "/usr/local/share/icons/AyusOS/128x128/apps/ayusos-$icon.png"
           done
 
+          test "$(pacman -Qoq /usr/bin/limine-editor)" = limine-editor
+          test -s /usr/share/applications/io.github.julioayusoalende_hue.limine-editor.desktop
           test -s /etc/xdg/fastfetch/ayusos.txt
           export XDG_CONFIG_HOME
           XDG_CONFIG_HOME=$(mktemp -d)
