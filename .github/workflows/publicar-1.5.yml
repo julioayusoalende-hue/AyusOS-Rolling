@@ -116,7 +116,8 @@ jobs:
         run: |
           set -euo pipefail
           gh release view v1.5 --json body --jq .body > "$RUNNER_TEMP/ayusos-publicado.md"
-          if grep -Fq 'https://downloads.sourceforge.net/project/ayusos-linux/rolling/1.5/ayusos-rolling-1.5-x86_64.iso)' "$RUNNER_TEMP/ayusos-publicado.md"; then
+          if ! grep -Fq 'https://downloads.sourceforge.net/project/ayusos-linux/rolling/1.5/ayusos-rolling-1.5-x86_64.iso)' "$RUNNER_TEMP/ayusos-notas.md" &&
+              grep -Fq 'https://downloads.sourceforge.net/project/ayusos-linux/rolling/1.5/ayusos-rolling-1.5-x86_64.iso)' "$RUNNER_TEMP/ayusos-publicado.md"; then
               sed -n '/^## Descarga en SourceForge$/,$p' "$RUNNER_TEMP/ayusos-publicado.md" >> "$RUNNER_TEMP/ayusos-notas.md"
           fi
           gh release edit v1.5 --notes-file "$RUNNER_TEMP/ayusos-notas.md"
