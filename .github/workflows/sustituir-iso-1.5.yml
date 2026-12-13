@@ -16,8 +16,8 @@ jobs:
     env:
       GH_REPO: ${{ github.repository }}
       SOURCE_REPO: julioayusoalende-hue/AyusOS-Linux
-      SOURCE_SHA: a7982df13e03175661fee9a8a961a982a494f5de
-      SOURCE_RUN: '49096253265'
+      SOURCE_SHA: 6642e2187077ce67d70d15628e8e26e205ab17fb
+      SOURCE_RUN: '49146523374'
     steps:
       - name: Esperar las pruebas de instalación
         env:
