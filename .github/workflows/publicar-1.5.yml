@@ -1,0 +1,92 @@
+name: Publicar AyusOS Rolling 1.5
+
+on:
+  push:
+    branches: [main]
+    paths: ['releases/1.5.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ayusos-rolling-v1.5
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Publicar la ISO comprobada de AyusOS Rolling 1.5
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      SOURCE_SHA: 8fd4d4f6bd67f9873a78134719602b25997011fc
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@v6
+        with:
+          repository: julioayusoalende-hue/AyusOS-Linux
+          ref: ${{ env.SOURCE_SHA }}
+          path: source
+          persist-credentials: false
+
+      - name: Descargar la candidata aprobada y comprobar su integridad
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 4 --connect-timeout 15 --proto '=https' --proto-redir '=https' \
+              https://nightly.link/julioayusoalende-hue/AyusOS-Linux/suites/132337418100/artifacts/16608542414 \
+              -o "$RUNNER_TEMP/ayusos-artifact.zip"
+          printf '%s  %s\n' 885c5a064521404ba8e7f0a6db3b8d1df2a9f37f8262f9babd6ea2caadaca48a "$RUNNER_TEMP/ayusos-artifact.zip" | sha256sum --strict --check
+
+      - name: Verificar la ISO y preparar los archivos
+        shell: bash
+        run: |
+          bash source/branding/releases/prepare-release.sh "$RUNNER_TEMP/ayusos-artifact.zip" "$RUNNER_TEMP/ayusos-release" 1.5
+          grep -Fxq '21dd25580e7e8ef7ad1d3594dfe0964fe610904bebd1ad4408887bf9d693773b  ayusos-rolling-1.5-x86_64.iso' \
+              "$RUNNER_TEMP/ayusos-release/ayusos-rolling-1.5-x86_64.iso.sha256"
+          cp releases/1.5.md "$RUNNER_TEMP/ayusos-notas.md"
+          {
+              printf '\nLas 20 pruebas de instalación de la ISO se completaron correctamente. [Compilación y pruebas](%s/%s/actions/runs/%s)\n\n' \
+                  "https://github.com" "julioayusoalende-hue/AyusOS-Linux" "48951459995"
+              printf '[Código fuente de la imagen](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/%s)\n' "$SOURCE_SHA"
+          } >> "$RUNNER_TEMP/ayusos-notas.md"
+
+      - name: Publicar tras comprobar el SHA-256 de los cuatro archivos cargados
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=v1.5
+          iso=ayusos-rolling-1.5-x86_64.iso
+          assets=("$iso.part-01" "$iso.part-02" "$iso.parts.sha256" "$iso.sha256")
+          cd "$RUNNER_TEMP/ayusos-release"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+              gh release create "$tag" --draft --target "$GITHUB_SHA" --title 'AyusOS Rolling Release 1.5' \
+                  --notes-file "$RUNNER_TEMP/ayusos-notas.md"
+          fi
+          draft=$(gh release view "$tag" --json isDraft --jq '.isDraft')
+          if [[ "$draft" == true ]]; then
+              gh release upload "$tag" --clobber -- "${assets[@]}"
+          fi
+          release_id=$(gh api "repos/$GH_REPO/releases" --jq '.[] | select(.tag_name == "v1.5") | .id')
+          gh api "repos/$GH_REPO/releases/$release_id/assets" > "$RUNNER_TEMP/ayusos-uploaded.json"
+          for asset in "${assets[@]}"; do
+              digest="sha256:$(sha256sum "$asset" | cut -d' ' -f1)"
+              jq -e --arg name "$asset" --arg digest "$digest" \
+                  'any(.[]; .name == $name and .state == "uploaded" and .digest == $digest)' \
+                  "$RUNNER_TEMP/ayusos-uploaded.json" >/dev/null
+          done
+          if [[ "$draft" == true ]]; then
+              gh release edit "$tag" --draft=false --prerelease=false --latest
+          fi
+          release_url=$(gh release view "$tag" --json isDraft,isPrerelease,url \
+              --jq 'select(.isDraft == false and .isPrerelease == false) | .url')
+          test "$release_url" = "$GITHUB_SERVER_URL/$GH_REPO/releases/tag/$tag"
+          printf '%s\n' "$release_url" | tee -a "$GITHUB_STEP_SUMMARY"
