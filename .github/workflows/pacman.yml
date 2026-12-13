@@ -135,7 +135,7 @@ jobs:
               done
           done
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.inputs.outputs.publish == 'true'
         with:
           name: ayusos-paquetes-verificados
@@ -163,7 +163,7 @@ jobs:
           path: source
           persist-credentials: false
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: ayusos-paquetes-verificados
           path: candidate
