@@ -28,7 +28,18 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Comprobar si la ISO ya está publicada
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ $(gh release view v1.5 --json isDraft --jq '.isDraft' 2>/dev/null || true) == false ]]; then
+              echo 'published=true' >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@v6
+        if: steps.current.outputs.published != 'true'
         with:
           repository: julioayusoalende-hue/AyusOS-Linux
           ref: ${{ env.SOURCE_SHA }}
@@ -36,6 +47,7 @@ jobs:
           persist-credentials: false
 
       - name: Descargar la candidata aprobada y comprobar su integridad
+        if: steps.current.outputs.published != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -45,11 +57,15 @@ jobs:
           printf '%s  %s\n' 885c5a064521404ba8e7f0a6db3b8d1df2a9f37f8262f9babd6ea2caadaca48a "$RUNNER_TEMP/ayusos-artifact.zip" | sha256sum --strict --check
 
       - name: Verificar la ISO y preparar los archivos
+        if: steps.current.outputs.published != 'true'
         shell: bash
         run: |
           bash source/branding/releases/prepare-release.sh "$RUNNER_TEMP/ayusos-artifact.zip" "$RUNNER_TEMP/ayusos-release" 1.5
           grep -Fxq '21dd25580e7e8ef7ad1d3594dfe0964fe610904bebd1ad4408887bf9d693773b  ayusos-rolling-1.5-x86_64.iso' \
               "$RUNNER_TEMP/ayusos-release/ayusos-rolling-1.5-x86_64.iso.sha256"
+      - name: Preparar el anuncio de la versión
+        shell: bash
+        run: |
           cp releases/1.5.md "$RUNNER_TEMP/ayusos-notas.md"
           {
               printf '\nLas 20 pruebas de instalación de la ISO se completaron correctamente. [Compilación y pruebas](%s/%s/actions/runs/%s)\n\n' \
@@ -57,7 +73,9 @@ jobs:
               printf '[Código fuente de la imagen](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/%s)\n' "$SOURCE_SHA"
           } >> "$RUNNER_TEMP/ayusos-notas.md"
 
+
       - name: Publicar tras comprobar el SHA-256 de los cuatro archivos cargados
+        if: steps.current.outputs.published != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -90,3 +108,15 @@ jobs:
               --jq 'select(.isDraft == false and .isPrerelease == false) | .url')
           test "$release_url" = "$GITHUB_SERVER_URL/$GH_REPO/releases/tag/$tag"
           printf '%s\n' "$release_url" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Actualizar el anuncio conservando el enlace de SourceForge
+        if: steps.current.outputs.published == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view v1.5 --json body --jq .body > "$RUNNER_TEMP/ayusos-publicado.md"
+          if grep -Fq 'https://downloads.sourceforge.net/project/ayusos-linux/rolling/1.5/ayusos-rolling-1.5-x86_64.iso)' "$RUNNER_TEMP/ayusos-publicado.md"; then
+              sed -n '/^## Descarga en SourceForge$/,$p' "$RUNNER_TEMP/ayusos-publicado.md" >> "$RUNNER_TEMP/ayusos-notas.md"
+          fi
+          gh release edit v1.5 --notes-file "$RUNNER_TEMP/ayusos-notas.md"
