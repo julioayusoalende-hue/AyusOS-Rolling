@@ -2,6 +2,8 @@
 
 AyusOS Rolling Release es la edición de actualización continua de AyusOS para equipos x86‑64. Incluye KDE Plasma, el instalador Calamares y una sesión Live para probar el escritorio antes de instalar.
 
+> **Si ya instalaste la ISO original de AyusOS Rolling 1.5, puedes seguir usando tu instalación.** [Activa una vez el repositorio firmado](#actualizar-limine-editor) para recibir Limine Editor y las próximas actualizaciones de AyusOS mediante Pacman.
+
 ## Novedades en la 1.5
 
 **Limine Editor 0.1.5** viene preinstalado en el sistema y en el live. Encuéntralo en **AyusOS Herramientas** y edita el menú de arranque desde una interfaz gráfica. La 1.5 también estrena los fondos **Madrid · Gran Vía**, rediseña la pantalla de arranque y corrige el fallo de particionado de Calamares. [Todas las novedades de la 1.5](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.5)
