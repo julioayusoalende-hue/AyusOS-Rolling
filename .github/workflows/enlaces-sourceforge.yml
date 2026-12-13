@@ -26,7 +26,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Añadir los enlaces de los espejos verificados
+      - name: Publicar los enlaces después de comprobar el espejo y su SHA-256
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
