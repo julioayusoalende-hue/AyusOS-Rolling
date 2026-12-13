@@ -16,8 +16,8 @@ jobs:
     env:
       GH_REPO: ${{ github.repository }}
       SOURCE_REPO: julioayusoalende-hue/AyusOS-Linux
-      SOURCE_SHA: 6642e2187077ce67d70d15628e8e26e205ab17fb
-      SOURCE_RUN: '49146523374'
+      SOURCE_SHA: 68431f155517ae13980e9cb624b9a64f7898e5b2
+      SOURCE_RUN: '49167210747'
     steps:
       - name: Esperar las pruebas de instalación
         env:
@@ -102,7 +102,7 @@ jobs:
           ' "$RUNNER_TEMP/previous.md" > "$RUNNER_TEMP/notes.md"
           {
             printf '\n## Imagen corregida\n\n'
-            printf 'La ISO verificada de AyusOS Rolling 1.5 activa el repositorio firmado de AyusOS en el live y en las instalaciones nuevas. Incluye Limine Editor 0.1.6. Usa los SHA-256 publicados con esta imagen para verificar tu descarga.\n\n'
+            printf 'La ISO verificada de AyusOS Rolling 1.5 activa el repositorio firmado de AyusOS en el live y en las instalaciones nuevas. Incluye Limine Editor 0.1.6, las aplicaciones de AyusOS y la configuración de Ghostty desde el primer arranque. Usa los SHA-256 publicados con esta imagen para verificar tu descarga.\n\n'
             printf 'Si ya instalaste la imagen anterior, consulta la [guía del repositorio](https://github.com/julioayusoalende-hue/AyusOS-Rolling#actualizar-limine-editor).\n\n'
             printf '[Compilación y pruebas](https://github.com/%s/actions/runs/%s) · [Código fuente](https://github.com/%s/tree/%s)\n' \
               "$SOURCE_REPO" "$SOURCE_RUN" "$SOURCE_REPO" "$SOURCE_SHA"
