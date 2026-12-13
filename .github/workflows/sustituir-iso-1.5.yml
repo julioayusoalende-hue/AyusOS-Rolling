@@ -8,11 +8,11 @@ permissions:
   contents: write
 concurrency:
   group: ayusos-rolling-v1.5
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   replace:
     runs-on: ubuntu-latest
-    timeout-minutes: 115
+    timeout-minutes: 240
     env:
       GH_REPO: ${{ github.repository }}
       SOURCE_REPO: julioayusoalende-hue/AyusOS-Linux
@@ -24,7 +24,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for attempt in {1..100}; do
+          for attempt in {1..240}; do
             run=$(gh api "repos/$SOURCE_REPO/actions/runs/$SOURCE_RUN")
             jq -e --arg sha "$SOURCE_SHA" '.head_sha == $sha' <<< "$run" >/dev/null
             if [[ $(jq -r .status <<< "$run") == completed ]]; then
