@@ -39,7 +39,7 @@ jobs:
           path: source
           persist-credentials: false
 
-      - name: Detectar cambios de versiones y dependencias
+      - name: Detectar cambios de aplicaciones y dependencias de AyusOS
         id: inputs
         shell: bash
         env:
