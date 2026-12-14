@@ -40,10 +40,12 @@ verify_mirror() {
     [[ "$hash" =~ ^[0-9a-f]{64}$ && "$filename" == "$iso" && "$size" =~ ^[0-9]+$ ]] &&
     curl -fsSL --max-time 20 --max-filesize 512 "$url.sha256" -o "$directory/sourceforge.sha256" &&
     cmp -s "$directory/github.sha256" "$directory/sourceforge.sha256" &&
-    curl -fsSL --max-time 20 --max-filesize 64 --range 0-63 \
-        -D "$directory/headers" "$url" -o "$directory/first-bytes" &&
-    [[ $(stat -c %s "$directory/first-bytes") == 64 ]] &&
-    tr -d '\r' < "$directory/headers" | grep -Fxi "content-range: bytes 0-63/$size" >/dev/null
+    curl -fsSL --proto '=https' --proto-redir '=https' --retry 2 --max-time 1200 \
+        --max-filesize "$size" "$url" -o "$directory/full.iso" &&
+    [[ $(stat -c %s "$directory/full.iso") == "$size" ]] &&
+    printf '%s  %s\n' "$hash" "$directory/full.iso" | sha256sum --strict -c - &&
+    head -c 64 "$directory/full.iso" > "$directory/first-bytes" &&
+    rm -f -- "$directory/full.iso"
 }
 
 case ${1:-} in

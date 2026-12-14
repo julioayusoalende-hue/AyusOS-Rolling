@@ -52,11 +52,15 @@ jobs:
               | sed -nE 's/.*"tag_name": *"(v[0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' | head -1)
           [[ $limine_tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           printf 'limine_version=%s\n' "${limine_tag#v}" >> "$GITHUB_OUTPUT"
+          snapper=$(git ls-remote --exit-code https://aur.archlinux.org/limine-snapper-sync.git HEAD | cut -f1 | sort -u)
+          [[ $snapper =~ ^[a-f0-9]{40}$ ]]
+          echo "snapper=$snapper" >> "$GITHUB_OUTPUT"
           source_sha=$(git -C source rev-parse HEAD)
           printf 'source_sha=%s\n' "$source_sha" >> "$GITHUB_OUTPUT"
           mkdir candidate
           {
               printf '%s\n' "$source_sha"
+              echo "limine-snapper-sync $snapper"
               cat upstream.tsv
               printf 'limine-editor %s\n' "$limine_tag"
               pacman -Q pacman glibc glib2 qt6-base qt6-declarative appstream-qt rust
@@ -85,6 +89,7 @@ jobs:
           runuser -u builder -- env AYUSOS_UPSTREAM_MANIFEST="$manifest" bash source/branding/apps/build.sh /tmp/ayusos-apps
           runuser -u builder -- env AYUSOS_UPSTREAM_MANIFEST="$manifest" \
               AYUSOS_PACKAGE_VERSION="$(date -u +%Y.%m.%d).${GITHUB_RUN_NUMBER}" \
+              SNAPPER_REVISION="${{ steps.inputs.outputs.snapper }}" \
               LIMINE_EDITOR_VERSION="${{ steps.inputs.outputs.limine_version }}" \
               bash source/branding/packages/build.sh /tmp/ayusos-apps /var/cache/pacman/pkg candidate /tmp/ayusos-debian
 

@@ -20,11 +20,20 @@ concurrency:
 jobs:
   links:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+
+      - name: Comprobar la detección de imágenes alteradas
+        run: bash scripts/test-sourceforge.sh
+      - name: Validar el archivo completo de la 1.5 al modificar la verificación
+        if: github.event_name == 'push'
+        run: |
+          bash scripts/sourceforge.sh list v1.5 | jq -e ".include | length == 1"
+          read -r tag iso url size < <(bash scripts/sourceforge.sh list v1.5 | jq -r '.include[0] | [.tag,.iso,.url,.size] | @tsv')
+          bash scripts/sourceforge.sh verify "$tag" "$iso" "$url" "$size" "$RUNNER_TEMP/iso-check"
 
       - name: Enlazar las descargas de SourceForge verificadas contra GitHub
         shell: bash
