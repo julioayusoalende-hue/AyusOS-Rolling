@@ -1,11 +1,5 @@
-name: ISO mensual de AyusOS Rolling
-# El día 1 AyusOS-Linux compila la ISO; el día 2 esta tarea toma la última
-# compilación con las 20 pruebas de instalación en verde y sustituye los
-# archivos de la release estable, sin cambiar el número de versión.
-# La subida a SourceForge no está automatizada (sin credencial en el repo).
+name: Sustitución manual de la ISO estable de AyusOS Rolling
 on:
-  schedule:
-    - cron: '17 6 2 * *'
   workflow_dispatch:
 permissions:
   contents: write
