@@ -94,7 +94,21 @@ jobs:
         run: |
           # The GitHub Actions container cannot create network namespaces for pacman hooks.
           sed -i '/^\[options\]$/a DisableSandboxNetwork' /etc/pacman.conf
-          pacman -U --noconfirm candidate/*.pkg.tar.zst
+          bash source/branding/packages/test-migration.sh
+          mapfile -t legacy < <(awk -F'|' '{ print "cachyos/" $2 }' upstream.tsv)
+          pacman -S --needed --noconfirm "${legacy[@]}"
+          localrepo=$(mktemp -d)
+          chmod 755 "$localrepo"
+          cp candidate/*.pkg.tar.zst "$localrepo/"
+          repo-add "$localrepo/ayusos.db.tar.gz" "$localrepo/"*.pkg.tar.zst
+          # Only local, pre-signing artifacts in this disposable container.
+          sed '/^\[core\]$/i[ayusos]\nSigLevel = Optional\nServer = file://'"$localrepo"'\n' /etc/pacman.conf > "$localrepo/test.conf"
+          pacman --config "$localrepo/test.conf" -Syu --noconfirm
+          pacman -Q ayusos-apps ayusos-branding
+          cmp source/branding/packages/config.ghostty /etc/skel/.config/ghostty/config.ghostty
+          test -x /usr/lib/ayusos/migrate-user
+          test -s /etc/xdg/autostart/ayusos-migrate.desktop
+          pacman -U --needed --noconfirm candidate/*.pkg.tar.zst
           test "$(pacman -Qoq /usr/bin/cachyos-hello /usr/bin/cachyos-pi /usr/lib/arch-update/arch-update-tray \
               /usr/bin/cachyos-kernel-manager /usr/bin/scx-manager | sort -u)" = ayusos-apps
           grep -Fx 'PRETTY_NAME="AyusOS Rolling Release"' /etc/os-release
