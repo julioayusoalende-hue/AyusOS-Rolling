@@ -26,7 +26,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Verificar el SHA-256 del espejo y publicar los enlaces de SourceForge
+      - name: Publicar enlaces de SourceForge tras verificar la ISO estable
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
