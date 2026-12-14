@@ -94,7 +94,7 @@ jobs:
               "$RUNNER_TEMP/assets.json" >/dev/null
           done
           awk '
-            /^## Descarga en SourceForge$/ || /^## Imagen corregida$/ { skip=1; next }
+            /^## Descarga en SourceForge$/ || /^## Imagen actualizada$/ || /^## Imagen corregida$/ { skip=1; next }
             /^## / { skip=0 }
             !skip && !/^Las 20 pruebas de instalación/ && !/^\[Código fuente de la imagen\]/ {
               gsub(/Limine Editor 0\.1\.[56]/, "Limine Editor 0.1.9")
