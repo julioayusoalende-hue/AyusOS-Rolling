@@ -26,7 +26,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Publicar enlaces de SourceForge tras verificar la ISO estable
+      - name: Enlazar las descargas de SourceForge verificadas contra GitHub
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
