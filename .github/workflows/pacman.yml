@@ -102,7 +102,7 @@ jobs:
           cp candidate/*.pkg.tar.zst "$localrepo/"
           repo-add "$localrepo/ayusos.db.tar.gz" "$localrepo/"*.pkg.tar.zst
           # Only local, pre-signing artifacts in this disposable container.
-          sed '/^\[core\]$/i[ayusos]\nSigLevel = Optional\nServer = file://'"$localrepo"'\n' /etc/pacman.conf > "$localrepo/test.conf"
+          sed '/^\[cachyos\]$/i[ayusos]\nSigLevel = Optional\nServer = file://'"$localrepo"'\n' /etc/pacman.conf > "$localrepo/test.conf"
           pacman --config "$localrepo/test.conf" -Syu --noconfirm
           pacman -Q ayusos-apps ayusos-branding
           cmp source/branding/packages/config.ghostty /etc/skel/.config/ghostty/config.ghostty
