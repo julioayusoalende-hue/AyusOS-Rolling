@@ -6,7 +6,7 @@ AyusOS Rolling Release es la edición de actualización continua de AyusOS para 
 
 ## Novedades en la 1.5
 
-**Limine Editor 0.1.5** viene preinstalado en el sistema y en el live. Encuéntralo en **AyusOS Herramientas** y edita el menú de arranque desde una interfaz gráfica. La 1.5 también estrena los fondos **Madrid · Gran Vía**, rediseña la pantalla de arranque y corrige el fallo de particionado de Calamares. [Todas las novedades de la 1.5](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.5)
+**Limine Editor 0.1.9** viene preinstalado en el sistema y en el live. Encuéntralo en **AyusOS Herramientas** y edita el menú de arranque desde una interfaz gráfica. La 1.5 también estrena los fondos **Madrid · Gran Vía**, rediseña la pantalla de arranque y corrige el fallo de particionado de Calamares. [Todas las novedades de la 1.5](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.5)
 
 ## Escritorio e instalación
 
@@ -53,7 +53,7 @@ La colección también incluye [Teide de Obsidiana](https://github.com/julioayus
 
 - [Descargar la ISO completa en SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/rolling/1.5/ayusos-rolling-1.5-x86_64.iso) · [SHA-256](https://downloads.sourceforge.net/project/ayusos-linux/rolling/1.5/ayusos-rolling-1.5-x86_64.iso.sha256)
 - [Descargar en GitHub](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.5). La publicación contiene las dos partes de la ISO, las sumas SHA-256 y los pasos para unirlas.
-- [Pruebas de instalación de la versión estable](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/47711948967). Pasaron las 20 combinaciones de gestor de arranque y sistema de archivos.
+- [Pruebas de instalación de la ISO corregida de la 1.5](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/49232848927). Las pruebas pasaron con varios gestores de arranque y sistemas de archivos.
 
 Ediciones anteriores · [1.0 estable](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.0) · [1.0 BETA1 en GitHub](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.0-beta1) · [ISO de 1.0 BETA1 en SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/rolling/1.0-beta1/ayusos-rolling-1.0-beta1-x86_64.iso)
 
