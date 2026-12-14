@@ -1,0 +1,103 @@
+name: ISO mensual de AyusOS Rolling
+# El día 1 AyusOS-Linux compila la ISO; el día 2 esta tarea toma la última
+# compilación con las 20 pruebas de instalación en verde y sustituye los
+# archivos de la release estable, sin cambiar el número de versión.
+# La subida a SourceForge no está automatizada (sin credencial en el repo).
+on:
+  schedule:
+    - cron: '17 6 2 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ayusos-rolling-iso-mensual
+  cancel-in-progress: false
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_REPO: ${{ github.repository }}
+      SOURCE_REPO: julioayusoalende-hue/AyusOS-Linux
+      SOURCE_BRANCH: feature/ayusos-cachyos-kde
+    steps:
+      - name: Localizar la última ISO con las pruebas en verde
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          runs=$(gh api "repos/$SOURCE_REPO/actions/workflows/build.yml/runs?branch=$SOURCE_BRANCH&status=success&per_page=10")
+          run_id=$(jq -r '.workflow_runs[0].id // empty' <<< "$runs")
+          test -n "$run_id"
+          sha=$(jq -r '.workflow_runs[0].head_sha' <<< "$runs")
+          gh api --paginate "repos/$SOURCE_REPO/actions/runs/$run_id/jobs?per_page=100" |
+            jq -es '[.[].jobs[] | select(.name | startswith("Testing ("))] | length == 20 and all(.conclusion == "success")' >/dev/null
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v6
+        with:
+          repository: julioayusoalende-hue/AyusOS-Linux
+          ref: ${{ steps.source.outputs.sha }}
+          path: source
+          persist-credentials: false
+      - name: Descargar y verificar la imagen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ steps.source.outputs.run_id }}
+        run: |
+          set -euo pipefail
+          asset=$(gh api "repos/$SOURCE_REPO/actions/runs/$SOURCE_RUN/artifacts" |
+            jq -ec '[.artifacts[] | select(.expired == false and (.name | startswith("ayusos-rolling-")) and (.name | contains("-desktop-")))] | select(length == 1) | .[0]')
+          id=$(jq -r .id <<< "$asset")
+          suite=$(gh api "repos/$SOURCE_REPO/actions/runs/$SOURCE_RUN" --jq .check_suite_id)
+          curl -fLS --retry 4 --proto '=https' --proto-redir '=https' \
+            "https://nightly.link/$SOURCE_REPO/suites/$suite/artifacts/$id" -o "$RUNNER_TEMP/iso.zip"
+          digest=$(jq -r .digest <<< "$asset")
+          [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]]
+          printf '%s  %s\n' "${digest#sha256:}" "$RUNNER_TEMP/iso.zip" | sha256sum --strict -c
+          mkdir "$RUNNER_TEMP/image"
+          unzip -q "$RUNNER_TEMP/iso.zip" -d "$RUNNER_TEMP/image"
+          rm -- "$RUNNER_TEMP/iso.zip"
+          sudo apt-get -qq update
+          sudo apt-get -qq install squashfs-tools libarchive-tools
+          images=("$RUNNER_TEMP/image/"*.iso)
+          test "${#images[@]}" -eq 1
+          bsdtar -xOf "${images[0]}" arch/x86_64/airootfs.sfs > "$RUNNER_TEMP/airootfs.sfs"
+          unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" etc/pacman.conf > "$RUNNER_TEMP/pacman.conf"
+          grep -Fxq 'Include = /etc/pacman.d/ayusos.conf' "$RUNNER_TEMP/pacman.conf"
+          rm -- "$RUNNER_TEMP/airootfs.sfs"
+      - name: Sustituir los archivos de la release estable
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ steps.source.outputs.run_id }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          set -euo pipefail
+          tag=$(gh api "repos/$GH_REPO/releases" --jq '[.[] | select(.draft == false and .prerelease == false and (.tag_name | test("^v[0-9]+\\.[0-9]+$")))] | sort_by(.created_at) | last | .tag_name')
+          version=${tag#v}
+          iso="ayusos-rolling-$version-x86_64.iso"
+          bash source/branding/releases/prepare-release.sh "$RUNNER_TEMP/image" "$RUNNER_TEMP/release" "$version"
+          assets=("$iso.part-01" "$iso.part-02" "$iso.parts.sha256" "$iso.sha256")
+          gh release view "$tag" --json body --jq .body > "$RUNNER_TEMP/previous.md"
+          cd "$RUNNER_TEMP/release"
+          gh release upload "$tag" --clobber -- "${assets[@]}"
+          gh api "repos/$GH_REPO/releases/tags/$tag" --jq .assets > "$RUNNER_TEMP/assets.json"
+          for asset in "${assets[@]}"; do
+            digest="sha256:$(sha256sum "$asset" | cut -d' ' -f1)"
+            jq -e --arg name "$asset" --arg digest "$digest" \
+              'any(.[]; .name == $name and .state == "uploaded" and .digest == $digest)' \
+              "$RUNNER_TEMP/assets.json" >/dev/null
+          done
+          awk '
+            /^## Descarga en SourceForge$/ || /^## Imagen actualizada$/ || /^## Imagen corregida$/ { skip=1; next }
+            /^## / { skip=0 }
+            !skip { print }
+          ' "$RUNNER_TEMP/previous.md" > "$RUNNER_TEMP/notes.md"
+          {
+            printf '\n## Imagen actualizada\n\n'
+            printf 'Imagen regenerada el %s con los paquetes y correcciones más recientes, sin cambiar el número de versión. Usa los SHA-256 publicados con esta imagen para verificar tu descarga.\n\n' "$(date -u +%F)"
+            printf '[Compilación y pruebas](https://github.com/%s/actions/runs/%s) · [Código fuente](https://github.com/%s/tree/%s)\n' \
+              "$SOURCE_REPO" "$SOURCE_RUN" "$SOURCE_REPO" "$SOURCE_SHA"
+          } >> "$RUNNER_TEMP/notes.md"
+          gh release edit "$tag" --notes-file "$RUNNER_TEMP/notes.md"
