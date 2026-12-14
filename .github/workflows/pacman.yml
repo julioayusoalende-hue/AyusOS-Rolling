@@ -105,6 +105,11 @@ jobs:
           sed '/^\[cachyos\]$/i[ayusos]\nSigLevel = Optional\nServer = file://'"$localrepo"'\n' /etc/pacman.conf > "$localrepo/test.conf"
           pacman --config "$localrepo/test.conf" -Syu --noconfirm
           pacman -Q ayusos-apps ayusos-branding
+          for channel in stable testing; do
+              echo "$channel" > /etc/ayusos-iso-channel
+              test "$(cachyos-hello --ayusos-iso-channel)" = "$channel"
+          done
+          unlink /etc/ayusos-iso-channel
           cmp source/branding/packages/config.ghostty /etc/skel/.config/ghostty/config.ghostty
           test -x /usr/lib/ayusos/migrate-user
           test -s /etc/xdg/autostart/ayusos-migrate.desktop
