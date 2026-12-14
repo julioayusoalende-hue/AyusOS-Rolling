@@ -77,20 +77,16 @@ Ediciones anteriores · [1.0 estable](https://github.com/julioayusoalende-hue/Ay
 
 Limine Editor se distribuye desde el repositorio firmado `[ayusos]`. El publicador busca nuevas versiones estables del editor cada tres horas. Las versiones publicadas llegan con la actualización normal del sistema mediante AyusOS Update o `sudo pacman -Syu`.
 
-Si instalaste desde la ISO 1.5, comprueba los repositorios habilitados con `pacman-conf --repo-list`. Si falta `ayusos`, actívalo una sola vez. Ejecuta este bloque en el sistema instalado. Descarga los tres archivos de una revisión fija del proyecto y usa el activador oficial, que comprueba la huella de la clave y exige firmas para el índice y los paquetes.
+Si aparece `ayusos` en `pacman-conf --repo-list`, utiliza el actualizador habitual. Si tu instalación original de la 1.5 carece del repositorio, puedes recuperarlo sin reinstalar. Ejecuta este bloque una vez desde el sistema instalado. La [herramienta de recuperación](scripts/recuperar-1.5.sh) verifica los archivos y el índice firmado, guarda una copia de la configuración de Pacman y solicita confirmación para actualizar. La sesión Live queda excluida.
 
 ```bash
 (
   set -e
-  carpeta=$(mktemp -d)
-  trap 'rm -rf -- "$carpeta"' EXIT
-  origen=https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/dcef750936e41db35d82e1313457cfb6cdd94da7/branding/packages
-  for archivo in enable-repository.sh ayusos.asc ayusos.conf; do
-    curl -fsSL "$origen/$archivo" -o "$carpeta/$archivo"
-  done
-  printf '%s  %s\n' b4fb86fecebd399d788fc4d9801bb896639cb75fbd5546305e657d6865401201 "$carpeta/enable-repository.sh" | sha256sum -c
-  sudo bash "$carpeta/enable-repository.sh"
-  sudo pacman -Syu
+  archivo=$(mktemp)
+  trap 'unlink "$archivo"' EXIT
+  curl -fsSL https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/main/scripts/recuperar-1.5.sh -o "$archivo"
+  printf '%s  %s\n' 35cd27f78e60b41e5e9c7c0a57eeb173a76e5669fc3a991850e2fd3f8f8ad84a "$archivo" | sha256sum -c -
+  bash "$archivo"
 )
 ```
 
