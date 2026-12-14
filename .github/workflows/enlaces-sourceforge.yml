@@ -5,7 +5,11 @@ on:
     branches: [main]
     paths: ['.github/workflows/enlaces-sourceforge.yml', 'scripts/sourceforge.sh']
   release:
-    types: [published]
+    types: [published, edited]
+  workflow_run:
+    workflows: ['Sustituir la ISO estable de AyusOS Rolling 1.5']
+    types: [completed]
+    branches: [main]
   schedule:
     - cron: '21,51 * * * *'
   workflow_dispatch:
@@ -28,19 +32,12 @@ jobs:
 
       - name: Comprobar la detección de imágenes alteradas
         run: bash scripts/test-sourceforge.sh
-      - name: Validar el archivo completo de la 1.5 al modificar la verificación
-        if: github.event_name == 'push'
-        run: |
-          bash scripts/sourceforge.sh list v1.5 | jq -e ".include | length == 1"
-          read -r tag iso url size < <(bash scripts/sourceforge.sh list v1.5 | jq -r '.include[0] | [.tag,.iso,.url,.size] | @tsv')
-          bash scripts/sourceforge.sh verify "$tag" "$iso" "$url" "$size" "$RUNNER_TEMP/iso-check"
-
       - name: Enlazar las descargas de SourceForge verificadas contra GitHub
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          BOOTSTRAP: ${{ github.event_name == 'push' }}
+          BOOTSTRAP: ${{ github.event_name != 'schedule' }}
         run: |
           set -euo pipefail
           manifest=$(bash scripts/sourceforge.sh list)
@@ -48,7 +45,7 @@ jobs:
           trap 'rm -r -- "$work"' EXIT
           attempts=1
           if [[ "$BOOTSTRAP" == true ]]; then attempts=25; fi
-          while IFS=$'\t' read -r tag iso url size id; do
+          while IFS=$'\t' read -r tag iso url size id marker; do
               available=false
               for ((attempt=1; attempt<=attempts; attempt++)); do
                   if bash scripts/sourceforge.sh verify "$tag" "$iso" "$url" "$size" "$work" 2>/dev/null; then
@@ -64,10 +61,16 @@ jobs:
               release=$(gh api "repos/$GH_REPO/releases/$id")
               jq -e --arg tag "$tag" '.draft == false and .tag_name == $tag' <<< "$release" >/dev/null
               jq -r '.body // ""' <<< "$release" > "$work/notes.md"
-              if grep -Fq -- "]($url)" "$work/notes.md"; then continue; fi
-              printf '\n## Descarga en SourceForge\n\n[ISO completa en SourceForge](%s) · [SHA-256](%s.sha256)\n' \
-                  "$url" "$url" >> "$work/notes.md"
+              # Do not link a replacement that arrived while the ISO was downloading.
+              current=$(bash scripts/sourceforge.sh list "$tag" | jq -r '.include[0].marker')
+              [[ "$marker" == "$current" ]] || exit 1
+              sed -i '/^<!-- ayusos-sf:.* -->$/d' "$work/notes.md"
+              if ! grep -Fq -- "]($url)" "$work/notes.md"; then
+                  printf '\n## Descarga en SourceForge\n\n[ISO completa en SourceForge](%s) · [SHA-256](%s.sha256)\n' \
+                      "$url" "$url" >> "$work/notes.md"
+              fi
+              printf '\n%s\n' "$marker" >> "$work/notes.md"
               gh release edit "$tag" --notes-file "$work/notes.md"
               gh release view "$tag" --json body --jq .body > "$work/published.md"
               grep -Fq -- "]($url)" "$work/published.md"
-          done < <(jq -r '.include[] | [.tag,.iso,.url,.size,.id] | @tsv' <<< "$manifest")
+          done < <(jq -r '.include[] | [.tag,.iso,.url,.size,.id,.marker] | @tsv' <<< "$manifest")
