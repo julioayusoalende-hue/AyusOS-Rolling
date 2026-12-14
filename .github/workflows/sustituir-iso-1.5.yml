@@ -16,8 +16,8 @@ jobs:
     env:
       GH_REPO: ${{ github.repository }}
       SOURCE_REPO: julioayusoalende-hue/AyusOS-Linux
-      SOURCE_SHA: 80ee44a6414fa28f915eafcd4a9f69641ec47ee0
-      SOURCE_RUN: '49232848927'
+      SOURCE_SHA: 42c379050e064075ab981be928aa0dfc134fd274
+      SOURCE_RUN: '49370076853'
     steps:
       - name: Esperar las pruebas de instalación
         env:
@@ -63,7 +63,7 @@ jobs:
           sudo apt-get -qq install squashfs-tools libarchive-tools
           images=("$RUNNER_TEMP/image/"*.iso)
           test "${#images[@]}" -eq 1
-          printf '%s  %s\n' '0cf7626792f97dd05939c08c8a6c2e76fb4361f21445d45486505e1093c1c450' "${images[0]}" | sha256sum --strict -c
+          printf '%s  %s\n' '52b13bd8735ad853a5b3bfaeef3d693eac59d91fb24e8b6b8a9aacb3f967f651' "${images[0]}" | sha256sum --strict -c
           bsdtar -xOf "${images[0]}" arch/x86_64/airootfs.sfs > "$RUNNER_TEMP/airootfs.sfs"
           unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" etc/pacman.conf > "$RUNNER_TEMP/pacman.conf"
           grep -Fxq 'Include = /etc/pacman.d/ayusos.conf' "$RUNNER_TEMP/pacman.conf"
