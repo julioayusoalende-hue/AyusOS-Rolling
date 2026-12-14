@@ -1,0 +1,30 @@
+name: ISO completa de AyusOS Rolling 1.5
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/iso-completa.yml']
+permissions:
+  contents: read
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validar la ISO de la versión estable
+        shell: bash
+        run: |
+          set -euo pipefail
+          iso=ayusos-rolling-1.5-x86_64.iso
+          base=https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v1.5
+          for n in 01 02; do
+            curl --proto '=https' --proto-redir '=https' --retry 4 -fsSL "$base/$iso.part-$n" -o "part$n"
+            cat "part$n" >> "$iso"
+            unlink "part$n"
+          done
+          test "$(stat -c%s "$iso")" = 3722100736
+          echo "52b13bd8735ad853a5b3bfaeef3d693eac59d91fb24e8b6b8a9aacb3f967f651  $iso" | sha256sum -c -
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ayusos-rolling-1.5-x86_64.iso
+          retention-days: 90
