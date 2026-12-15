@@ -29,21 +29,20 @@ Es un solo archivo, sin necesidad de unir partes. Para comprobar la descarga, gu
 
 ## Galería de fondos
 
-| Falla de Jade · claro | Anillo de Bruma · oscuro |
-| --- | --- |
-| ![Fondo Falla de Jade en colores claros y con una firma pequeña de AyusOS](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/feature/ayusos-cachyos-kde/branding/wallpapers/falla-de-jade/claro.jpg) | ![Fondo Anillo de Bruma en verde oscuro con el emblema de AyusOS](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/feature/ayusos-cachyos-kde/branding/wallpapers/anillo-de-bruma/oscuro.jpg) |
+La ISO estable 1.5 incluye ocho fondos de AyusOS para KDE Plasma, con variantes clara y oscura en QHD. **Madrid · Gran Vía** es el estreno de esta versión.
 
-| Costa del Flysch · claro | Costa del Flysch · oscuro |
-| --- | --- |
-| ![Costa vasca al amanecer con el logotipo de AyusOS](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/feature/ayusos-cachyos-kde/branding/wallpapers/costa-del-flysch/claro.jpg) | ![Costa vasca a la hora azul con el logotipo de AyusOS](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/feature/ayusos-cachyos-kde/branding/wallpapers/costa-del-flysch/oscuro.jpg) |
+| Fondo | Claro | Oscuro |
+| --- | --- | --- |
+| **Madrid · Gran Vía** | ![Madrid · Gran Vía, versión clara](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42c379050e064075ab981be928aa0dfc134fd274/branding/wallpapers/madrid-gran-via/claro.jpg) | ![Madrid · Gran Vía, versión oscura](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42c379050e064075ab981be928aa0dfc134fd274/branding/wallpapers/madrid-gran-via/oscuro.jpg) |
+| Falla de Jade | ![Falla de Jade, versión clara](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42c379050e064075ab981be928aa0dfc134fd274/branding/wallpapers/falla-de-jade/claro.jpg) | ![Falla de Jade, versión oscura](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42c379050e064075ab981be928aa0dfc134fd274/branding/wallpapers/falla-de-jade/oscuro.jpg) |
+| Anillo de Bruma | ![Anillo de Bruma, versión clara](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42c379050e064075ab981be928aa0dfc134fd274/branding/wallpapers/anillo-de-bruma/claro.jpg) | ![Anillo de Bruma, versión oscura](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42c379050e064075ab981be928aa0dfc134fd274/branding/wallpapers/anillo-de-bruma/oscuro.jpg) |
+| Costa del Flysch | ![Costa del Flysch, versión clara](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42c379050e064075ab981be928aa0dfc134fd274/branding/wallpapers/costa-del-flysch/claro.jpg) | ![Costa del Flysch, versión oscura](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42c379050e064075ab981be928aa0dfc134fd274/branding/wallpapers/costa-del-flysch/oscuro.jpg) |
+| Patio de Azahar | ![Patio de Azahar, versión clara](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42c379050e064075ab981be928aa0dfc134fd274/branding/wallpapers/patio-de-azahar/claro.jpg) | ![Patio de Azahar, versión oscura](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42c379050e064075ab981be928aa0dfc134fd274/branding/wallpapers/patio-de-azahar/oscuro.jpg) |
+| Teide de Obsidiana | ![Teide de Obsidiana, versión clara](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42c379050e064075ab981be928aa0dfc134fd274/branding/wallpapers/teide-de-obsidiana/claro.jpg) | ![Teide de Obsidiana, versión oscura](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42c379050e064075ab981be928aa0dfc134fd274/branding/wallpapers/teide-de-obsidiana/oscuro.jpg) |
+| Lavanda de la Alcarria | ![Lavanda de la Alcarria, versión clara](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42c379050e064075ab981be928aa0dfc134fd274/branding/wallpapers/lavanda-de-la-alcarria/claro.jpg) | ![Lavanda de la Alcarria, versión oscura](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42c379050e064075ab981be928aa0dfc134fd274/branding/wallpapers/lavanda-de-la-alcarria/oscuro.jpg) |
+| Pulso de Terminal | ![Pulso de Terminal, versión clara](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42c379050e064075ab981be928aa0dfc134fd274/branding/wallpapers/pulso-de-terminal/claro.jpg) | ![Pulso de Terminal, versión oscura](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42c379050e064075ab981be928aa0dfc134fd274/branding/wallpapers/pulso-de-terminal/oscuro.jpg) |
 
-| Patio de Azahar · claro | Patio de Azahar · oscuro |
-| --- | --- |
-| ![Patio andaluz con naranjos y patio de agua a la luz de la tarde](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/feature/ayusos-cachyos-kde/branding/wallpapers/patio-de-azahar/claro.jpg) | ![Patio andaluz con naranjos y reflejos a la hora azul](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/feature/ayusos-cachyos-kde/branding/wallpapers/patio-de-azahar/oscuro.jpg) |
-
-La colección también incluye [Teide de Obsidiana](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/feature/ayusos-cachyos-kde/branding/wallpapers/teide-de-obsidiana), [Lavanda de la Alcarria](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/feature/ayusos-cachyos-kde/branding/wallpapers/lavanda-de-la-alcarria) y [Pulso de Terminal](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/feature/ayusos-cachyos-kde/branding/wallpapers/pulso-de-terminal).
-
-[Ver la colección de AyusOS Rolling](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/feature/ayusos-cachyos-kde/branding/wallpapers)
+[Ver y descargar los originales de la 1.5](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/42c379050e064075ab981be928aa0dfc134fd274/branding/wallpapers)
 
 ## AyusOS Rolling y AyusOS Debian
 
@@ -73,7 +72,7 @@ Ediciones anteriores · [1.0 estable](https://github.com/julioayusoalende-hue/Ay
 - **AyusOS Software** ofrece un catálogo de aplicaciones. **AyusOS Update** avisa cuando hay actualizaciones.
 - Ghostty es la terminal predeterminada. Se incluyen Dolphin, Okular, Thunderbird, GIMP, qBittorrent, htop y btop.
 - Plasma usa un tema de iconos basado en Papirus Dark con carpetas teal. El lanzador lleva el símbolo de AyusOS simplificado para el panel.
-- `ayusos-branding` conserva el fondo predeterminado en 3840 × 2160 e incluye siete parejas claro y oscuro en 2560 × 1440 para Plasma.
+- `ayusos-branding` conserva el fondo predeterminado en 3840 × 2160 e incluye ocho parejas claro y oscuro en 2560 × 1440 para Plasma.
 - Los fondos y la configuración predeterminada de Fastfetch se actualizan con `sudo pacman -Syu`. Fastfetch da prioridad al archivo personal `~/.config/fastfetch/config.jsonc` cuando existe.
 
 ## Actualizar Limine Editor
