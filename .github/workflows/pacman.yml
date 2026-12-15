@@ -147,6 +147,9 @@ jobs:
           grep -Fxq 'Configuración personal' "$XDG_CONFIG_HOME/personal.txt"
           test -s /usr/local/share/icons/AyusOS/128x128/apps/ayusos-inicio.png
           wallpapers=/usr/local/share/wallpapers
+          for spec in claro:images oscuro:images_dark; do
+              cmp "source/branding/wallpapers/blason-ayuso/${spec%:*}.jpg" "$wallpapers/org.ayusos.wallpaper.blason-ayuso/contents/${spec#*:}/2560x1440.jpg"
+          done
           pairs=(source/branding/wallpapers/*/)
           test "$(find "$wallpapers" -name metadata.json | wc -l)" -eq "$((${#pairs[@]} + 1))"
           test "$(magick identify -format '%wx%h' "$wallpapers/Next/contents/images/3840x2160.jpg")" = 3840x2160
