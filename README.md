@@ -2,6 +2,17 @@
 
 AyusOS Rolling Release es la edición de actualización continua de AyusOS para equipos x86‑64. Incluye KDE Plasma, el instalador Calamares y una sesión Live para probar el escritorio antes de instalar.
 
+## Descargar y verificar la ISO
+
+**AyusOS Rolling 1.5 estable · x86-64**
+
+**[Descargar la ISO completa en Internet Archive](https://archive.org/download/ayusos-rolling-1.5-52b13bd8735a/ayusos-rolling-1.5-x86_64.iso)** · [SHA-256](https://archive.org/download/ayusos-rolling-1.5-52b13bd8735a/ayusos-rolling-1.5-x86_64.iso.sha256)
+
+Es un solo archivo, sin necesidad de unir partes. Para comprobar la descarga, guarda la ISO y el archivo SHA-256 en la misma carpeta y ejecuta `sha256sum -c ayusos-rolling-1.5-x86_64.iso.sha256`.
+
+- [Descarga alternativa en GitHub](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.5): ISO en dos partes, con instrucciones para unirlas y verificar el resultado.
+- [Pruebas de instalación de esta ISO](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/49370076853): 20 de 20 superadas.
+
 > **Si ya instalaste la ISO original de AyusOS Rolling 1.5, puedes seguir usando tu instalación.** [Activa una vez el repositorio firmado](#actualizar-limine-editor) para recibir Limine Editor y las próximas actualizaciones de AyusOS mediante Pacman.
 
 ## Novedades en la 1.5
@@ -47,14 +58,6 @@ La colección también incluye [Teide de Obsidiana](https://github.com/julioayus
 
 [AyusOS Linux 1.5, edición Debian](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/v1.5-recovery)
 
-## Descargar y verificar la ISO
-
-**AyusOS Rolling Release 1.5 estable** para equipos x86-64.
-
-- [Descargar la ISO completa en SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/rolling/1.5/ayusos-rolling-1.5-x86_64.iso) · [SHA-256](https://downloads.sourceforge.net/project/ayusos-linux/rolling/1.5/ayusos-rolling-1.5-x86_64.iso.sha256)
-- [Descargar en GitHub](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.5). La publicación contiene las dos partes de la ISO, las sumas SHA-256 y los pasos para unirlas.
-- [Pruebas de instalación de la ISO corregida de la 1.5](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/49232848927). Las pruebas pasaron con varios gestores de arranque y sistemas de archivos.
-
 Ediciones anteriores · [1.0 estable](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.0) · [1.0 BETA1 en GitHub](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.0-beta1) · [ISO de 1.0 BETA1 en SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/rolling/1.0-beta1/ayusos-rolling-1.0-beta1-x86_64.iso)
 
 ## Probar e instalar
@@ -94,7 +97,7 @@ Comprueba la versión instalada con `pacman -Q limine-editor`.
 
 ## Código y soporte
 
-Cada release de AyusOS Rolling con una ISO se replica en SourceForge. El enlace a la imagen completa y su suma SHA-256 se añade a la publicación de GitHub tras verificar el espejo. [Automatización de los enlaces](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/workflows/enlaces-sourceforge.yml)
+Cuando se verifica una copia de la ISO en SourceForge, se añade su enlace y SHA-256 a la publicación de GitHub. [Automatización de los enlaces](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/workflows/enlaces-sourceforge.yml)
 
 El repositorio de AyusOS comprueba cada tres horas las versiones de las aplicaciones de origen. Cuando detecta cambios, compila, prueba y firma los paquetes antes de publicarlos. [Automatización de los paquetes](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/workflows/pacman.yml)
 
