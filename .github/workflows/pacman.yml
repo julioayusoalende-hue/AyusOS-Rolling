@@ -148,7 +148,9 @@ jobs:
           test -s /usr/local/share/icons/AyusOS/128x128/apps/ayusos-inicio.png
           wallpapers=/usr/local/share/wallpapers
           for spec in claro:images oscuro:images_dark; do
-              cmp "source/branding/wallpapers/blason-ayuso/${spec%:*}.jpg" "$wallpapers/org.ayusos.wallpaper.blason-ayuso/contents/${spec#*:}/2560x1440.jpg"
+              for id in blason-ayuso templario tempestad; do
+                  cmp "source/branding/wallpapers/$id/${spec%:*}.jpg" "$wallpapers/org.ayusos.wallpaper.$id/contents/${spec#*:}/2560x1440.jpg"
+              done
           done
           pairs=(source/branding/wallpapers/*/)
           test "$(find "$wallpapers" -name metadata.json | wc -l)" -eq "$((${#pairs[@]} + 1))"
