@@ -8,7 +8,7 @@
 | --- | --- |
 | [1.5, 42c3790](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/49370076853) | 20 de 20 instalaciones históricas correctas. El SHA-256 local coincide con el fichero de entrega, 52b13bd8735ad853a5b3bfaeef3d693eac59d91fb24e8b6b8a9aacb3f967f651. |
 | [Rama release/rolling-1.5.1, fd1d13a](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/49435483426) | 20 de 20 correctas. Pasa el ensayo local de servidores, rechazo de firmas y desmontaje. |
-| [Desarrollo, 440abe1](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/49516650352) | 0 de 20. En el trabajo 152464363637, Limine con ext4, la captura muestra fondo blanco antes de abrir Calamares. No atribuir los otros 19 fallos a la misma causa sin sus registros. |
+| [Desarrollo, 440abe1](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/49516650352) | 0 de 20. En el trabajo 152464363637, Limine con ext4, la captura muestra fondo blanco antes de abrir Calamares. Los 20 registros se dividen en 11 fallos del control de fondo verde y 9 tiempos de espera al buscar el texto de bienvenida de Calamares. Ninguno demuestra un error de particionado. Revisar la captura, el foco y el idioma antes de modificar el reconocimiento. |
 | Pacman | Índice y cuatro firmas válidos. SHA-256 correcto en apps y branding 2026.12.15.41-1, Limine Editor 0.1.11-1 y limine-snapper-sync 1.33.2-1. |
 | Pruebas aisladas | Migración repetida, conservación de preferencias de Ghostty, copia de Limine y rechazo de una ISO alterada del mismo tamaño superados. |
 
@@ -22,3 +22,5 @@
 ## Reproducción y límites
 
 Ejecutar «Auditoría de AyusOS Rolling» desde Actions o consultar la ejecución diaria a las 06:37 UTC. Se consulta la última ejecución de la revisión actual de cada rama. La auditoría no genera una ISO ni repite instalaciones. Los ensayos locales usan entornos temporales. La prueba de SourceForge simula la red. No se validaron hardware físico, restauración de copias ni una nueva instalación local. La comprobación de la ISO en los flujos manuales se ejecuta únicamente al solicitar la sustitución.
+
+[Primera ejecución de la auditoría](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/49912080558) con las dos ramas evaluadas por separado.
