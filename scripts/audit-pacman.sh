@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Read-only audit against the exact endpoints used by installed systems.
+set -euo pipefail
+src=$(realpath "${1:?source checkout}")
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+cd "$tmp"
+export GNUPGHOME=$tmp
+key=$src/branding/packages/ayusos.asc
+fp=$(gpg --batch --show-keys --with-colons "$key" | awk -F: '$1=="pub"{nextkey=1} $1=="fpr" && nextkey {print $10; nextkey=0}')
+test "$fp" = 6CE1E4751A400903E43BE89C57F5D9D9BB75A13D
+gpg --dearmor < "$key" > key.gpg
+base=https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/pacman-repo/x86_64
+download() {
+    local file=$1
+    for part in "$file" "$file.sig"; do
+        curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 "$base/$part" -o "$part"
+    done
+    gpgv --keyring "$tmp/key.gpg" "$file.sig" "$file"
+}
+download ayusos.db
+for name in ayusos-branding ayusos-apps limine-editor limine-snapper-sync; do
+    bsdtar -xOf ayusos.db "$name-*/desc" > desc
+    field() { awk -v key="%$1%" '$0==key {getline; print}' desc; }
+    test "$(field NAME)" = "$name"
+    file=$(field FILENAME)
+    [[ $file =~ ^[a-zA-Z0-9._+-]+\.pkg\.tar\.zst$ ]]
+    download "$file"
+    echo "$(field SHA256SUM)  $file" | sha256sum --strict -c
+    bsdtar -xOf "$file" .PKGINFO > info
+    grep -Fxq "pkgname = $name" info
+    grep -Fxq "pkgver = $(field VERSION)" info
+    bsdtar tf "$file" > files
+    case $name in
+        ayusos-apps)
+            grep -Fxq 'depend = ayusos-branding' info
+            grep -Fxq usr/bin/cachyos-hello files ;;
+        ayusos-branding)
+            grep -Fxq usr/share/libalpm/hooks/zz-ayusos-profile.hook files
+            grep -Fxq usr/lib/ayusos/protect-profile files
+            grep -Fxq usr/share/ayusos-profile/etc/skel/.config/ghostty/config.ghostty files
+            bsdtar xf "$file" usr/share/ayusos-profile/usr/local/share/wallpapers
+            for pair in "$src"/branding/wallpapers/*/; do
+                id=$(basename "$pair")
+                dir=usr/share/ayusos-profile/usr/local/share/wallpapers/org.ayusos.wallpaper.$id
+                test -s "$dir/metadata.json"
+                for variant in claro:images oscuro:images_dark; do
+                    original="$pair/${variant%:*}.jpg"
+                    image="$dir/contents/${variant#*:}/2560x1440.jpg"
+                    test "$(identify -format "%wx%h" "$image")" = 2560x1440
+                    if [[ $(identify -format "%wx%h" "$original") == 2560x1440 ]]; then cmp "$original" "$image"; fi
+                done
+            done ;;
+        limine-editor) grep -Fq 'limine-editor.desktop' files ;;
+    esac
+done

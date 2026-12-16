@@ -1,0 +1,55 @@
+name: Auditoría de AyusOS Rolling
+on:
+  schedule:
+    - cron: '37 6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/auditoria.yml', 'scripts/audit-*', 'scripts/*matrix.py']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: [feature/ayusos-cachyos-kde, release/rolling-1.5.1]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: julioayusoalende-hue/AyusOS-Linux
+          ref: ${{ matrix.branch }}
+          path: source
+          persist-credentials: false
+      - name: Validar el control de resultados
+        run: python3 scripts/test-matrix.py
+      - name: Revisar las 20 instalaciones de la revisión actual
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ matrix.branch }}
+        run: |
+          python3 scripts/check-matrix.py "$BRANCH"
+          test "$(git -C source rev-parse HEAD)" = "$(sed -n 's/^sha=//p' "$GITHUB_OUTPUT")"
+      - name: Perfil y programas
+        if: always()
+        run: bash scripts/audit-profile.sh source
+      - name: Migraciones
+        if: always() && startsWith(matrix.branch, 'feature/')
+        run: bash source/branding/packages/test-migration.sh
+      - name: Servidores y desmontaje Btrfs
+        if: always() && startsWith(matrix.branch, 'release/')
+        run: bash source/tests/preflight.sh
+      - name: Rechazo de ISO corrupta
+        if: always()
+        run: bash scripts/test-sourceforge.sh
+      - name: Firmas, contenido y fondos del repositorio público
+        if: always() && startsWith(matrix.branch, 'feature/')
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install libarchive-tools imagemagick
+          bash scripts/audit-pacman.sh source

@@ -15,26 +15,23 @@ jobs:
       SOURCE_REPO: julioayusoalende-hue/AyusOS-Linux
       SOURCE_BRANCH: feature/ayusos-cachyos-kde
     steps:
-      - name: Localizar la última ISO con las pruebas en verde
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          path: controls
+      - name: Validar las 20 instalaciones de la revisión actual
         id: source
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          runs=$(gh api "repos/$SOURCE_REPO/actions/workflows/build.yml/runs?branch=$SOURCE_BRANCH&status=success&per_page=10")
-          run_id=$(jq -r '.workflow_runs[0].id // empty' <<< "$runs")
-          test -n "$run_id"
-          sha=$(jq -r '.workflow_runs[0].head_sha' <<< "$runs")
-          gh api --paginate "repos/$SOURCE_REPO/actions/runs/$run_id/jobs?per_page=100" |
-            jq -es '[.[].jobs[] | select(.name | startswith("Testing ("))] | length == 20 and all(.conclusion == "success")' >/dev/null
-          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+        run: python3 controls/scripts/check-matrix.py "$SOURCE_BRANCH"
       - uses: actions/checkout@v6
         with:
           repository: julioayusoalende-hue/AyusOS-Linux
           ref: ${{ steps.source.outputs.sha }}
           path: source
           persist-credentials: false
+      - name: Validar el perfil de la candidata
+        run: bash controls/scripts/audit-profile.sh source
       - name: Descargar y verificar la imagen
         env:
           GH_TOKEN: ${{ github.token }}
@@ -60,6 +57,9 @@ jobs:
           bsdtar -xOf "${images[0]}" arch/x86_64/airootfs.sfs > "$RUNNER_TEMP/airootfs.sfs"
           unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" etc/pacman.conf > "$RUNNER_TEMP/pacman.conf"
           grep -Fxq 'Include = /etc/pacman.d/ayusos.conf' "$RUNNER_TEMP/pacman.conf"
+          unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" etc/ayusos-iso-channel | grep -Fx stable
+          unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" etc/pacman.d/ayusos.conf | cmp - source/branding/packages/ayusos.conf
+          unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" usr/share/pacman/keyrings/ayusos.asc | cmp - source/branding/packages/ayusos.asc
           rm -- "$RUNNER_TEMP/airootfs.sfs"
       - name: Sustituir los archivos de la release estable
         env:
