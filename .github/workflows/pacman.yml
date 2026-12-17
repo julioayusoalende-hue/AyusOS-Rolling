@@ -30,7 +30,7 @@ jobs:
           pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
           pacman-key --lsign-key F3B607488DB35A47
           sed -i '/^\[core\]$/i[cachyos]\nServer = https://mirror.cachyos.org/repo/$arch/$repo\n' /etc/pacman.conf
-          pacman -Syu --noconfirm --needed git rust meson clang gtk3 fastfetch cmake ninja qt6-declarative qt6-tools appstream-qt vulkan-headers imagemagick polkit-qt6 ttf-dejavu patchelf python-pyqt5 gradle jdk-openjdk
+          pacman -Syu --noconfirm --needed git rust meson clang gtk3 fastfetch cmake ninja qt6-declarative qt6-tools appstream-qt vulkan-headers imagemagick polkit-qt6 ttf-dejavu patchelf python-pyqt5 gradle jdk-openjdk qt6-svg kirigami breeze-icons desktop-file-utils pacman-contrib
 
       - uses: actions/checkout@v6
         with:
@@ -109,7 +109,9 @@ jobs:
           # Only local, pre-signing artifacts in this disposable container.
           sed '/^\[cachyos\]$/i[ayusos]\nSigLevel = Optional\nServer = file://'"$localrepo"'\n' /etc/pacman.conf > "$localrepo/test.conf"
           pacman --config "$localrepo/test.conf" -Syu --noconfirm
-          pacman -Q ayusos-apps ayusos-branding
+          pacman -Q ayusos-apps ayusos-branding ayusos-control-center
+          pacman -Qkk ayusos-control-center
+          QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software timeout 20 ayusos-control-center --self-test
           for channel in stable testing; do
               echo "$channel" > /etc/ayusos-iso-channel
               test "$(cachyos-hello --ayusos-iso-channel)" = "$channel"
