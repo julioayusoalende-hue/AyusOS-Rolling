@@ -1,0 +1,113 @@
+name: Publicar AyusOS Rolling 2.0
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['releases/2.0.md']
+permissions:
+  contents: write
+concurrency:
+  group: ayusos-rolling-iso-mensual
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      GH_REPO: ${{ github.repository }}
+      SOURCE_REPO: julioayusoalende-hue/AyusOS-Linux
+      EXPECTED_SHA: fc705708ae16cf57bbef0ff353ab465d00e4e4e0
+      EXPECTED_RUN: '50122472619'
+      SOURCE_BRANCH: feature/ayusos-cachyos-kde
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          path: controls
+      - name: Validar las 20 instalaciones de la revisión actual
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for i in {1..180}; do
+            run=$(gh api "repos/$SOURCE_REPO/actions/runs/$EXPECTED_RUN")
+            jq -e --arg sha "$EXPECTED_SHA" --arg branch "$SOURCE_BRANCH" '.head_sha == $sha and .head_branch == $branch and .event == "push" and .path == ".github/workflows/build.yml"' <<< "$run" >/dev/null
+            if [[ $(jq -r .status <<< "$run") == completed ]]; then
+              jq -e '.conclusion == "success"' <<< "$run" >/dev/null
+              break
+            fi
+            sleep 60
+          done
+          python3 controls/scripts/check-matrix.py "$SOURCE_BRANCH"
+          grep -Fxq "sha=$EXPECTED_SHA" "$GITHUB_OUTPUT"
+          grep -Fxq "run_id=$EXPECTED_RUN" "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v6
+        with:
+          repository: julioayusoalende-hue/AyusOS-Linux
+          ref: ${{ steps.source.outputs.sha }}
+          path: source
+          persist-credentials: false
+      - name: Validar el perfil de la candidata
+        run: bash controls/scripts/audit-profile.sh source
+      - name: Descargar y verificar la imagen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ steps.source.outputs.run_id }}
+        run: |
+          set -euo pipefail
+          asset=$(gh api "repos/$SOURCE_REPO/actions/runs/$SOURCE_RUN/artifacts" |
+            jq -ec '[.artifacts[] | select(.expired == false and (.name | startswith("ayusos-rolling-2.0-desktop-")) and (.name | contains("-desktop-")))] | select(length == 1) | .[0]')
+          id=$(jq -r .id <<< "$asset")
+          suite=$(gh api "repos/$SOURCE_REPO/actions/runs/$SOURCE_RUN" --jq .check_suite_id)
+          curl -fLS --retry 4 --proto '=https' --proto-redir '=https' \
+            "https://nightly.link/$SOURCE_REPO/suites/$suite/artifacts/$id" -o "$RUNNER_TEMP/iso.zip"
+          digest=$(jq -r .digest <<< "$asset")
+          [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]]
+          printf '%s  %s\n' "${digest#sha256:}" "$RUNNER_TEMP/iso.zip" | sha256sum --strict -c
+          mkdir "$RUNNER_TEMP/image"
+          unzip -q "$RUNNER_TEMP/iso.zip" -d "$RUNNER_TEMP/image"
+          rm -- "$RUNNER_TEMP/iso.zip"
+          sudo apt-get -qq update
+          sudo apt-get -qq install squashfs-tools libarchive-tools
+          images=("$RUNNER_TEMP/image/"*.iso)
+          test "${#images[@]}" -eq 1
+          bsdtar -xOf "${images[0]}" arch/x86_64/airootfs.sfs > "$RUNNER_TEMP/airootfs.sfs"
+          unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" etc/pacman.conf > "$RUNNER_TEMP/pacman.conf"
+          grep -Fxq 'Include = /etc/pacman.d/ayusos.conf' "$RUNNER_TEMP/pacman.conf"
+          unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" etc/ayusos-iso-channel | grep -Fx stable
+          unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" etc/pacman.d/ayusos.conf | cmp - source/branding/packages/ayusos.conf
+          unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" usr/share/pacman/keyrings/ayusos.asc | cmp - source/branding/packages/ayusos.asc
+          unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" usr/bin/ayusos-control-center > "$RUNNER_TEMP/center"
+          test -s "$RUNNER_TEMP/center"
+          rm -- "$RUNNER_TEMP/airootfs.sfs"
+          sudo apt-get -qq install imagemagick
+          bash controls/scripts/audit-pacman.sh source
+      - name: Crear y verificar la versión 2.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ steps.source.outputs.run_id }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          set -euo pipefail
+          tag=v2.0
+          version=${tag#v}
+          iso="ayusos-rolling-$version-x86_64.iso"
+          bash source/branding/releases/prepare-release.sh "$RUNNER_TEMP/image" "$RUNNER_TEMP/release" "$version"
+          assets=("$iso.part-01" "$iso.part-02" "$iso.parts.sha256" "$iso.sha256")
+          cp controls/releases/2.0.md "$RUNNER_TEMP/notes.md"
+          printf '\n[20 instalaciones verificadas](https://github.com/%s/actions/runs/%s) · [Código fuente](https://github.com/%s/tree/%s)\n' "$SOURCE_REPO" "$SOURCE_RUN" "$SOURCE_REPO" "$SOURCE_SHA" >> "$RUNNER_TEMP/notes.md"
+          cd "$RUNNER_TEMP/release"
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "AyusOS Rolling 2.0 · AyusOS Control Center" --notes-file "$RUNNER_TEMP/notes.md" "${assets[@]}"
+          release_id=$(gh api "repos/$GH_REPO/releases" --jq '.[] | select(.tag_name == "v2.0" and .draft) | .id')
+          [[ $release_id =~ ^[0-9]+$ ]]
+          gh api "repos/$GH_REPO/releases/$release_id/assets" > "$RUNNER_TEMP/assets.json"
+          for asset in "${assets[@]}"; do
+            digest="sha256:$(sha256sum "$asset" | cut -d' ' -f1)"
+            jq -e --arg name "$asset" --arg digest "$digest" \
+              'any(.[]; .name == $name and .state == "uploaded" and .digest == $digest)' \
+              "$RUNNER_TEMP/assets.json" >/dev/null
+          done
+          gh release edit "$tag" --draft=false --prerelease=false --latest
+          gh release view "$tag" --json isDraft,isPrerelease,url --jq 'select(.isDraft == false and .isPrerelease == false) | .url' | grep -Fx "$GITHUB_SERVER_URL/$GH_REPO/releases/tag/$tag"

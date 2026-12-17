@@ -19,7 +19,7 @@ download() {
     gpgv --keyring "$tmp/key.gpg" "$file.sig" "$file"
 }
 download ayusos.db
-for name in ayusos-branding ayusos-apps limine-editor limine-snapper-sync; do
+for name in ayusos-branding ayusos-apps limine-editor limine-snapper-sync ayusos-control-center; do
     bsdtar -xOf ayusos.db "$name-*/desc" > desc
     field() { awk -v key="%$1%" '$0==key {getline; print}' desc; }
     test "$(field NAME)" = "$name"
@@ -34,6 +34,7 @@ for name in ayusos-branding ayusos-apps limine-editor limine-snapper-sync; do
     case $name in
         ayusos-apps)
             grep -Fxq 'depend = ayusos-branding' info
+            grep -Fxq "depend = ayusos-control-center" info
             grep -Fxq usr/bin/cachyos-hello files ;;
         ayusos-branding)
             grep -Fxq usr/share/libalpm/hooks/zz-ayusos-profile.hook files
@@ -51,6 +52,9 @@ for name in ayusos-branding ayusos-apps limine-editor limine-snapper-sync; do
                     if [[ $(identify -format "%wx%h" "$original") == 2560x1440 ]]; then cmp "$original" "$image"; fi
                 done
             done ;;
+        ayusos-control-center)
+            grep -Fxq usr/bin/ayusos-control-center files
+            grep -Fxq usr/share/applications/org.ayusos.controlcenter.desktop files ;;
         limine-editor) grep -Fq 'limine-editor.desktop' files ;;
     esac
 done

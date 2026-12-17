@@ -3,6 +3,10 @@ on:
   push:
     branches: [main]
     paths: ['scripts/archive-release.py', '.github/workflows/internet-archive.yml']
+  workflow_run:
+    workflows: ["Publicar AyusOS Rolling 2.0"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
   release:
     types: [published]
@@ -15,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    if: github.repository == 'julioayusoalende-hue/AyusOS-Rolling' && (github.ref == 'refs/heads/main' || github.event_name == 'release')
+    if: (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && github.repository == 'julioayusoalende-hue/AyusOS-Rolling' && (github.ref == 'refs/heads/main' || github.event_name == 'release')
     runs-on: ubuntu-latest
     timeout-minutes: 180
     permissions:
