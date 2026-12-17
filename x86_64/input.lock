@@ -12,5 +12,5 @@ glib2 2.90.2-1
 qt6-base 6.12.1-2
 qt6-declarative 6.12.1-1
 appstream-qt 1.2.3-1
-rust 1:1.100.1-1
+rust 1:1.100.1-2
 gtk3 3.24.52
