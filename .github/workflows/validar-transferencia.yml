@@ -1,0 +1,19 @@
+name: Comprobar la transferencia de la ISO 2.0
+on:
+  push:
+    branches: [ci/validar-iso-2.0]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Transferir desde el repositorio de compilación y verificar SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/julioayusoalende-hue/AyusOS-Linux/actions/artifacts/17152760807/zip > image.zip
+          echo 'a96b3ce78fb6f7695b2ecfbcf5e465c5b90956c7c371e55d0b88a46fe1476507  image.zip' | sha256sum --strict -c
+          unzip -Z1 image.zip
