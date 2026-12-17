@@ -1,0 +1,99 @@
+name: Respaldo historico piloto de AyusOS
+on:
+  push:
+    branches: ['ci/archive-historico-20261217']
+    paths: ['.github/workflows/respaldo-historico-piloto.yml']
+permissions:
+  contents: read
+concurrency:
+  group: archive-historical-20261217
+  cancel-in-progress: false
+jobs:
+  pilot:
+    if: github.repository == 'julioayusoalende-hue/AyusOS-Rolling' && github.ref == 'refs/heads/ci/archive-historico-20261217'
+    runs-on: ubuntu-latest
+    timeout-minutes: 160
+    steps:
+      - name: Subir y verificar la ISO piloto de AyusOS Linux 1.0
+        env:
+          IA_ACCESS_KEY: ${{ secrets.IA_ACCESS_KEY }}
+          IA_SECRET_KEY: ${{ secrets.IA_SECRET_KEY }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, re, shutil, subprocess, time, urllib.parse
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          record=json.loads("{\"repo\":\"AyusOS-Linux\",\"tag\":\"v1.0\",\"url\":\"https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v1.0\",\"id\":454701267,\"title\":\"AyusOS Linux 1.0\",\"prerelease\":false,\"iso\":\"AyusOS-Linux-1.0-amd64.iso\",\"bytes\":2267676672,\"assets\":[{\"name\":\"AyusOS-Linux-1.0-amd64.iso.part-01\",\"size\":1153433600,\"digest\":\"sha256:efe39a8b714df530bf5186ad70f772aea8f4703e730fd1607f0efe15b99b0a5b\",\"url\":\"https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/download/v1.0/AyusOS-Linux-1.0-amd64.iso.part-01\"},{\"name\":\"AyusOS-Linux-1.0-amd64.iso.part-02\",\"size\":1114243072,\"digest\":\"sha256:25c893402e1833b47edc6e53e06c42e473cb31316e921967e872446b13e9667a\",\"url\":\"https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/download/v1.0/AyusOS-Linux-1.0-amd64.iso.part-02\"},{\"name\":\"AyusOS-Linux-1.0-amd64.iso.sha256\",\"size\":93,\"digest\":\"sha256:c3dfbf9583d6fd713776098ea38652cdfadc0e4a920a434b062d6e1296b3f33f\",\"url\":\"https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/download/v1.0/AyusOS-Linux-1.0-amd64.iso.sha256\"},{\"name\":\"AyusOS-Linux-1.0-fuentes.tar.gz\",\"size\":9754546,\"digest\":\"sha256:74dbe46e73a093ca35c91f9c4e9c994c5b1ee18fdf5029089fb16ecb9f2d340d\",\"url\":\"https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/download/v1.0/AyusOS-Linux-1.0-fuentes.tar.gz\"}],\"sha256\":\"752df7f9014f97aa6462253fa095c9a31dd1fc6efeec0104487b4fb2394426e1\"}")
+          def cmd(*args, **kwargs):
+              return subprocess.run(['curl','-fsS','--proto','=https','--proto-redir','=https','--connect-timeout','20',*args],check=True,**kwargs)
+          def digest(path):
+              with open(path,'rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
+          iso=record['iso']
+          ident=iso[:-4].lower()+'-'+record['sha256'][:12]
+          base='https://archive.org/download/'+ident+'/'
+          url=lambda name: base+urllib.parse.quote(name,safe='')
+          def metadata():
+              return json.loads(cmd('--retry','4','--max-time','90','https://archive.org/metadata/'+ident,stdout=subprocess.PIPE).stdout)
+          def verify_public(name, size, sha):
+              with subprocess.Popen(['curl','-fsSL','--proto','=https','--proto-redir','=https','--connect-timeout','20','--max-time','2400',url(name)],stdout=subprocess.PIPE) as p:
+                  d=hashlib.sha256()
+                  n=0
+                  while chunk:=p.stdout.read(4*1024*1024):
+                      d.update(chunk)
+                      n+=len(chunk)
+                  if p.wait()!=0:
+                      raise OSError('Public download did not complete')
+                  if n!=size or d.hexdigest()!=sha:
+                      raise ValueError(f'Public bytes/hash mismatch for {name}')
+          def source(asset,p):
+              prefix='https://github.com/julioayusoalende-hue/'+record['repo']+'/releases/download/'+record['tag']+'/'
+              if asset['url']!=prefix+urllib.parse.quote(asset['name'],safe=''): raise ValueError('Unexpected source')
+              cmd('-L','--retry','4','--max-time','1200','--output',str(p),asset['url'])
+              if p.stat().st_size!=asset['size'] or 'sha256:'+digest(p)!=asset['digest']: raise ValueError(f"GitHub asset mismatch {p.name}")
+          key,secret=(os.environ.get(x,'') for x in ('IA_ACCESS_KEY','IA_SECRET_KEY'))
+          def publish(p):
+              if not all(re.fullmatch(r'[A-Za-z0-9_+=./-]+',v) for v in (key,secret)):
+                  raise ValueError('Internet Archive credentials are unavailable or invalid for this job')
+              title=iso[:-4].replace('-',' ')
+              headers=[f'Authorization: LOW {key}:{secret}','x-archive-auto-make-bucket:1','x-archive-meta-mediatype:software','x-archive-meta-collection:open_source_software','x-archive-meta-creator:AyusOS',f'x-archive-meta-title:{title}',f"x-archive-meta-description:Historical copy. Original GitHub release: {record['url']}"]
+              cmd('--retry','2','--max-time','3000','--header','@-','--upload-file',str(p),'--output','/dev/null','https://s3.us.archive.org/'+ident+'/'+urllib.parse.quote(p.name,safe=''),input=('\n'.join(headers)+'\n').encode())
+          with TemporaryDirectory() as work:
+              root=Path(work)
+              existing=metadata()
+              if existing.get('metadata') and record['url'] not in str(existing['metadata'].get('description','')):
+                  raise RuntimeError('Existing Archive item has different provenance; nothing overwritten')
+              present={f['name'] for f in existing.get('files',[])}
+              parts=sorted((a for a in record['assets'] if a['name'].startswith(iso+'.part-')),key=lambda a:a['name'])
+              if not parts or [a['name'] for a in parts]!=[f'{iso}.part-{i:02}' for i in range(1,len(parts)+1)]:
+                  raise ValueError('ISO parts not consecutive')
+              small=[a for a in record['assets'] if a not in parts and not a['name'].endswith('.parts.sha256')]
+              for a in small: source(a,root/a['name'])
+              if (root/(iso+'.sha256')).read_text().split()[0]!=record['sha256']:
+                  raise ValueError('Original checksum changed')
+              if iso not in present:
+                  if not (key and secret): raise RuntimeError('Internet Archive credentials unavailable for this branch')
+                  with open(root/iso,'wb') as out:
+                      for a in parts:
+                          p=root/a['name']
+                          source(a,p)
+                          with open(p,'rb') as f: shutil.copyfileobj(f,out,4*1024*1024)
+                          p.unlink()
+                  if (root/iso).stat().st_size!=record['bytes'] or digest(root/iso)!=record['sha256']:
+                      raise ValueError('Rebuilt ISO mismatch')
+                  publish(root/iso)
+              def verify_after_ingest(name,n,sha):
+                  for i in range(15):
+                      try:
+                          verify_public(name,n,sha)
+                          return
+                      except OSError:
+                          if i==14: raise
+                          time.sleep(20)
+              verify_after_ingest(iso,record['bytes'],record['sha256'])
+              for a in small:
+                  if a['name'] not in present: publish(root/a['name'])
+                  verify_after_ingest(a['name'],a['size'],a['digest'].split(':',1)[1])
+              summary=f"Verified public ISO: https://archive.org/details/{ident} | {record['bytes']} bytes | SHA-256 {record['sha256']}"
+              print(summary)
+              with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f: f.write(summary+'\n')
+          PY
