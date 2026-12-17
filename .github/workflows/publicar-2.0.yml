@@ -3,12 +3,13 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['releases/2.0.md']
+    paths: ['releases/2.0.md', '.github/workflows/publicar-2.0.yml']
 permissions:
   contents: write
+  actions: read
 concurrency:
   group: ayusos-rolling-iso-mensual
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -60,11 +61,10 @@ jobs:
           asset=$(gh api "repos/$SOURCE_REPO/actions/runs/$SOURCE_RUN/artifacts" |
             jq -ec '[.artifacts[] | select(.expired == false and (.name | startswith("ayusos-rolling-2.0-desktop-")) and (.name | contains("-desktop-")))] | select(length == 1) | .[0]')
           id=$(jq -r .id <<< "$asset")
-          suite=$(gh api "repos/$SOURCE_REPO/actions/runs/$SOURCE_RUN" --jq .check_suite_id)
-          curl -fLS --retry 4 --proto '=https' --proto-redir '=https' \
-            "https://nightly.link/$SOURCE_REPO/suites/$suite/artifacts/$id" -o "$RUNNER_TEMP/iso.zip"
+          test "$id" = 17152760807
+          gh api "repos/$SOURCE_REPO/actions/artifacts/$id/zip" > "$RUNNER_TEMP/iso.zip"
           digest=$(jq -r .digest <<< "$asset")
-          [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]]
+          test "$digest" = "sha256:a96b3ce78fb6f7695b2ecfbcf5e465c5b90956c7c371e55d0b88a46fe1476507"
           printf '%s  %s\n' "${digest#sha256:}" "$RUNNER_TEMP/iso.zip" | sha256sum --strict -c
           mkdir "$RUNNER_TEMP/image"
           unzip -q "$RUNNER_TEMP/iso.zip" -d "$RUNNER_TEMP/image"
@@ -95,10 +95,15 @@ jobs:
           version=${tag#v}
           iso="ayusos-rolling-$version-x86_64.iso"
           bash source/branding/releases/prepare-release.sh "$RUNNER_TEMP/image" "$RUNNER_TEMP/release" "$version"
+          rm -- "$RUNNER_TEMP/image/"*.iso
           assets=("$iso.part-01" "$iso.part-02" "$iso.parts.sha256" "$iso.sha256")
           cp controls/releases/2.0.md "$RUNNER_TEMP/notes.md"
           printf '\n[20 instalaciones verificadas](https://github.com/%s/actions/runs/%s) · [Código fuente](https://github.com/%s/tree/%s)\n' "$SOURCE_REPO" "$SOURCE_RUN" "$SOURCE_REPO" "$SOURCE_SHA" >> "$RUNNER_TEMP/notes.md"
           cd "$RUNNER_TEMP/release"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "La versión ya existe. Se conserva sin modificar"
+            exit 1
+          fi
           gh release create "$tag" --draft --target "$GITHUB_SHA" --title "AyusOS Rolling 2.0 · AyusOS Control Center" --notes-file "$RUNNER_TEMP/notes.md" "${assets[@]}"
           release_id=$(gh api "repos/$GH_REPO/releases" --jq '.[] | select(.tag_name == "v2.0" and .draft) | .id')
           [[ $release_id =~ ^[0-9]+$ ]]
