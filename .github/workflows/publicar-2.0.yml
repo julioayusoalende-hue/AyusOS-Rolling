@@ -17,8 +17,8 @@ jobs:
     env:
       GH_REPO: ${{ github.repository }}
       SOURCE_REPO: julioayusoalende-hue/AyusOS-Linux
-      EXPECTED_SHA: fc705708ae16cf57bbef0ff353ab465d00e4e4e0
-      EXPECTED_RUN: '50122472619'
+      EXPECTED_SHA: 2cafdbb4ad353ba195199644447efbabd3f7fc28
+      EXPECTED_RUN: '50181185967'
       SOURCE_BRANCH: feature/ayusos-cachyos-kde
     steps:
       - uses: actions/checkout@v6
@@ -61,10 +61,10 @@ jobs:
           asset=$(gh api "repos/$SOURCE_REPO/actions/runs/$SOURCE_RUN/artifacts" |
             jq -ec '[.artifacts[] | select(.expired == false and (.name | startswith("ayusos-rolling-2.0-desktop-")) and (.name | contains("-desktop-")))] | select(length == 1) | .[0]')
           id=$(jq -r .id <<< "$asset")
-          test "$id" = 17152760807
+          test "$id" = 17175468372
           gh api "repos/$SOURCE_REPO/actions/artifacts/$id/zip" > "$RUNNER_TEMP/iso.zip"
           digest=$(jq -r .digest <<< "$asset")
-          test "$digest" = "sha256:a96b3ce78fb6f7695b2ecfbcf5e465c5b90956c7c371e55d0b88a46fe1476507"
+          test "$digest" = "sha256:839e0195d9f734e9bde04a1b59f5c476642b2d084dd8003f64ece52ebfab899f"
           printf '%s  %s\n' "${digest#sha256:}" "$RUNNER_TEMP/iso.zip" | sha256sum --strict -c
           mkdir "$RUNNER_TEMP/image"
           unzip -q "$RUNNER_TEMP/iso.zip" -d "$RUNNER_TEMP/image"
