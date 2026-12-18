@@ -6,12 +6,11 @@ AyusOS Rolling Release es la edición de actualización continua de AyusOS para 
 
 **AyusOS Rolling 2.0 estable · x86-64**
 
-[Descargar desde GitHub y consultar las instrucciones para unir las dos partes](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v2.0)
+**[Descargar la ISO completa en Internet Archive](https://archive.org/download/ayusos-rolling-2.0-7e779ed9e4a9/ayusos-rolling-2.0-x86_64.iso)** · [SHA-256](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.0/ayusos-rolling-2.0-x86_64.iso.sha256)
 
-**SHA-256 de la ISO completa**
+Guarda ambos archivos en la misma carpeta y ejecuta `sha256sum -c ayusos-rolling-2.0-x86_64.iso.sha256`. Comprueba que el resultado es correcto antes de grabar la imagen.
 
-`7e779ed9e4a937fd169de80e41f361d7d4b52f52a26abf3bcf902d4939e00361`
-
+- [Descarga en dos partes e instrucciones para unirlas en GitHub](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v2.0)
 - [20 pruebas de instalación superadas](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/50181185967)
 
 ## Novedades de la 2.0
