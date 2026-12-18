@@ -95,6 +95,35 @@ def upload(identifier, path, version):
         raise RuntimeError("Upload not accepted")
 
 
+def verify_archive(url, size, sha, block=32 * 1024 * 1024):
+    """Hash every byte in order. Only retry failed ranges."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def fetch(start):
+        end = min(start + block, size) - 1
+        length = end - start + 1
+        for attempt in range(5):
+            result = subprocess.run([
+                "curl", "-fsSL", "--proto", "=https", "--proto-redir", "=https",
+                "--connect-timeout", "20", "--max-time", "600", "--range", f"{start}-{end}",
+                "--max-filesize", str(length), url], stdout=subprocess.PIPE)
+            if result.returncode == 0 and len(result.stdout) == length:
+                return result.stdout
+            time.sleep(2 ** attempt)
+        raise RuntimeError(f"No se pudo descargar el tramo {start}-{end}")
+
+    digest = hashlib.sha256()
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        # Keep at most six chunks in memory, even with a slow first request.
+        for start in range(0, size, block * 6):
+            stop = min(size, start + block * 6)
+            for data in pool.map(fetch, range(start, stop, block)):
+                digest.update(data)
+            print("Verificados", stop, "de", size, flush=True)
+    if digest.hexdigest() != sha:
+        raise ValueError("Archive download mismatch")
+
+
 def publish(r, folder, dry):
     tag = r["tag_name"]
     iso, _, size, revision = plan(r)
@@ -110,21 +139,17 @@ def publish(r, folder, dry):
     endpoint = API + "/" + str(r["id"])
     if plan(gh(endpoint)) != plan(r):
         raise ValueError("Release changed during preparation")
-    # Una carga anterior puede haber terminado justo antes de fallar la suma.
-    # Verificar los bytes públicos antes de decidir si hay que repetir la carga.
-    existing = folder / "existing.iso"
-    try:
-        download(url, existing, size)
-    except subprocess.CalledProcessError:
+    # Consultar el inventario antes de reintentar una publicación interrumpida.
+    metadata = folder / "metadata.json"
+    download(f"https://archive.org/metadata/{identifier}", metadata, 4 * 1024 * 1024)
+    files = {f["name"]: f for f in json.loads(metadata.read_text()).get("files", [])}
+    if iso not in files:
         upload(identifier, target, tag[1:])
-    else:
-        if existing.stat().st_size != size or digest(existing) != sha:
-            raise ValueError("Existing public ISO differs from release")
-        print("Verified existing ISO", url, flush=True)
-    finally:
-        existing.unlink(missing_ok=True)
-    upload(identifier, checksum, tag[1:])
+    elif int(files[iso]["size"]) != size:
+        raise ValueError("Existing public ISO differs in size")
     target.unlink()
+    if checksum.name not in files:
+        upload(identifier, checksum, tag[1:])
     for attempt in range(30):
         try:
             download(url+".sha256", folder/"sum", 512)
@@ -135,9 +160,7 @@ def publish(r, folder, dry):
         time.sleep(30)
     else:
         raise RuntimeError("Checksum not public yet")
-    download(url, target, size)
-    if target.stat().st_size != size or digest(target) != sha:
-        raise ValueError("Archive download mismatch")
+    verify_archive(url, size, sha)
     current = gh(endpoint)
     if plan(current) != plan(r):
         raise ValueError("Release changed during upload")
