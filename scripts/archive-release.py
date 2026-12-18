@@ -86,7 +86,8 @@ def upload(identifier, path, version):
                f"x-archive-meta-title:AyusOS Rolling {version} x86_64",
                "x-archive-meta-creator:AyusOS", f"x-archive-meta-description:AyusOS Rolling {version} KDE Plasma. https://github.com/{REPO}/releases/tag/v{version}",
                f"x-archive-size-hint:{path.stat().st_size}"]
-    response = subprocess.run(["curl", "-fsS", "--max-time", "3600", "--retry", "3", "--header", "@-",
+    response = subprocess.run(["curl", "-fsS", "--max-time", "3600", "--retry", "12" if path.suffix == ".sha256" else "3",
+                    "--retry-max-time", "1200", "--header", "@-",
                     "--upload-file", str(path), "--output", "/dev/null", "--write-out", "%{response_code}",
                     f"https://s3.us.archive.org/{identifier}/{path.name}"],
                    input=("\n".join(headers)+"\n").encode(), stdout=subprocess.PIPE, check=True)
@@ -109,7 +110,19 @@ def publish(r, folder, dry):
     endpoint = API + "/" + str(r["id"])
     if plan(gh(endpoint)) != plan(r):
         raise ValueError("Release changed during preparation")
-    upload(identifier, target, tag[1:])
+    # Una carga anterior puede haber terminado justo antes de fallar la suma.
+    # Verificar los bytes públicos antes de decidir si hay que repetir la carga.
+    existing = folder / "existing.iso"
+    try:
+        download(url, existing, size)
+    except subprocess.CalledProcessError:
+        upload(identifier, target, tag[1:])
+    else:
+        if existing.stat().st_size != size or digest(existing) != sha:
+            raise ValueError("Existing public ISO differs from release")
+        print("Verified existing ISO", url, flush=True)
+    finally:
+        existing.unlink(missing_ok=True)
     upload(identifier, checksum, tag[1:])
     target.unlink()
     for attempt in range(30):
