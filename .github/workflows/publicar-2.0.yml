@@ -9,7 +9,7 @@ permissions:
   actions: read
 concurrency:
   group: ayusos-rolling-iso-mensual
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -17,8 +17,8 @@ jobs:
     env:
       GH_REPO: ${{ github.repository }}
       SOURCE_REPO: julioayusoalende-hue/AyusOS-Linux
-      EXPECTED_SHA: 2cafdbb4ad353ba195199644447efbabd3f7fc28
-      EXPECTED_RUN: '50181185967'
+      EXPECTED_SHA: d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9
+      EXPECTED_RUN: '50242424043'
       SOURCE_BRANCH: feature/ayusos-cachyos-kde
     steps:
       - uses: actions/checkout@v6
@@ -61,10 +61,10 @@ jobs:
           asset=$(gh api "repos/$SOURCE_REPO/actions/runs/$SOURCE_RUN/artifacts" |
             jq -ec '[.artifacts[] | select(.expired == false and (.name | startswith("ayusos-rolling-2.0-desktop-")) and (.name | contains("-desktop-")))] | select(length == 1) | .[0]')
           id=$(jq -r .id <<< "$asset")
-          test "$id" = 17175468372
+          test "$id" = 17203853344
           gh api "repos/$SOURCE_REPO/actions/artifacts/$id/zip" > "$RUNNER_TEMP/iso.zip"
           digest=$(jq -r .digest <<< "$asset")
-          test "$digest" = "sha256:839e0195d9f734e9bde04a1b59f5c476642b2d084dd8003f64ece52ebfab899f"
+          test "$digest" = "sha256:1d5392323f62d6ebf41a01a46f59e5bd846e8ed600c8410f2503ca61fc1b0524"
           printf '%s  %s\n' "${digest#sha256:}" "$RUNNER_TEMP/iso.zip" | sha256sum --strict -c
           mkdir "$RUNNER_TEMP/image"
           unzip -q "$RUNNER_TEMP/iso.zip" -d "$RUNNER_TEMP/image"
@@ -81,6 +81,10 @@ jobs:
           unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" usr/share/pacman/keyrings/ayusos.asc | cmp - source/branding/packages/ayusos.asc
           unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" usr/bin/ayusos-control-center > "$RUNNER_TEMP/center"
           test -s "$RUNNER_TEMP/center"
+          for file in main.py configure.py module.desc; do
+            path="usr/lib/calamares/modules/ayusosstorage/$file"
+            unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" "$path" | cmp - "source/archiso/airootfs/$path"
+          done
           rm -- "$RUNNER_TEMP/airootfs.sfs"
           sudo apt-get -qq install imagemagick
           bash controls/scripts/audit-pacman.sh source
@@ -96,23 +100,8 @@ jobs:
           iso="ayusos-rolling-$version-x86_64.iso"
           bash source/branding/releases/prepare-release.sh "$RUNNER_TEMP/image" "$RUNNER_TEMP/release" "$version"
           rm -- "$RUNNER_TEMP/image/"*.iso
-          assets=("$iso.part-01" "$iso.part-02" "$iso.parts.sha256" "$iso.sha256")
+          printf '%s  %s\n' '7402a1871b25e1d73f919cbca8e776e765fc8f2fb4d43059b7cf2262eaaa9754' "$RUNNER_TEMP/release/$iso" | sha256sum --strict -c
           cp controls/releases/2.0.md "$RUNNER_TEMP/notes.md"
           printf '\n[20 instalaciones verificadas](https://github.com/%s/actions/runs/%s) · [Código fuente](https://github.com/%s/tree/%s)\n' "$SOURCE_REPO" "$SOURCE_RUN" "$SOURCE_REPO" "$SOURCE_SHA" >> "$RUNNER_TEMP/notes.md"
           cd "$RUNNER_TEMP/release"
-          if gh release view "$tag" > /dev/null 2>&1; then
-            echo "La versión ya existe. Se conserva sin modificar"
-            exit 1
-          fi
-          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "AyusOS Rolling 2.0 · AyusOS Control Center" --notes-file "$RUNNER_TEMP/notes.md" "${assets[@]}"
-          release_id=$(gh api "repos/$GH_REPO/releases" --jq '.[] | select(.tag_name == "v2.0" and .draft) | .id')
-          [[ $release_id =~ ^[0-9]+$ ]]
-          gh api "repos/$GH_REPO/releases/$release_id/assets" > "$RUNNER_TEMP/assets.json"
-          for asset in "${assets[@]}"; do
-            digest="sha256:$(sha256sum "$asset" | cut -d' ' -f1)"
-            jq -e --arg name "$asset" --arg digest "$digest" \
-              'any(.[]; .name == $name and .state == "uploaded" and .digest == $digest)' \
-              "$RUNNER_TEMP/assets.json" >/dev/null
-          done
-          gh release edit "$tag" --draft=false --prerelease=false --latest
-          gh release view "$tag" --json isDraft,isPrerelease,url --jq 'select(.isDraft == false and .isPrerelease == false) | .url' | grep -Fx "$GITHUB_SERVER_URL/$GH_REPO/releases/tag/$tag"
+          python3 "$GITHUB_WORKSPACE/controls/scripts/replace-2.0.py" "$RUNNER_TEMP/notes.md"
