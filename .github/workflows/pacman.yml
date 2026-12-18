@@ -62,6 +62,7 @@ jobs:
               printf '%s\n' "$source_sha"
               echo "limine-snapper-sync $snapper"
               cat upstream.tsv
+              pacman -Spdd --print-format "%n %v" cachyos/cachyos-hooks
               printf 'limine-editor %s\n' "$limine_tag"
               pacman -Q pacman glibc glib2 qt6-base qt6-declarative appstream-qt rust
               printf 'gtk3 %s\n' "$(pkg-config --modversion gtk+-3.0)"
@@ -82,7 +83,7 @@ jobs:
           install -d -o builder -g builder /tmp/ayusos-apps /tmp/ayusos-debian
           manifest="$GITHUB_WORKSPACE/upstream.tsv"
           mapfile -t upstream_packages < <(awk -F'|' '{ print "cachyos/" $2 }' "$manifest")
-          pacman -Swdd --noconfirm "${upstream_packages[@]}"
+          pacman -Swdd --noconfirm "${upstream_packages[@]}" cachyos/cachyos-hooks
           runuser -u builder -- git -C /tmp/ayusos-debian init -q
           runuser -u builder -- git -C /tmp/ayusos-debian fetch --quiet --depth 1 \
               https://github.com/julioayusoalende-hue/AyusOS-Linux.git 94bec80306cbecdc314402a42f0ffea12a572806
