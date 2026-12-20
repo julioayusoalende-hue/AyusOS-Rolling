@@ -126,6 +126,7 @@ jobs:
           test -s /etc/xdg/autostart/ayusos-migrate.desktop
           pacman -U --needed --noconfirm candidate/*.pkg.tar.zst
           bash source/tests/check-update.sh
+          bash source/tests/check-tray.sh
           python3 source/tests/check-labels.py
           pacman -Qkk ayusos-apps
           test "$(pacman -Qoq /usr/bin/cachyos-hello /usr/bin/cachyos-pi /usr/lib/arch-update/arch-update-tray \
