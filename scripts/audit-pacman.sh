@@ -39,6 +39,8 @@ for name in ayusos-branding ayusos-apps limine-editor limine-snapper-sync ayusos
         ayusos-branding)
             if [[ ${CHECK_UPGRADE:-0} == 1 ]]; then
                 grep -Fxq usr/lib/ayusos/audit-branding files
+                bsdtar -xOf "$file" usr/lib/ayusos/audit-branding | cmp - "$src/branding/packages/audit-branding"
+                bsdtar -xOf "$file" usr/share/libalpm/hooks/zzz-ayusos-audit.hook | cmp - "$src/branding/packages/zzz-ayusos-audit.hook"
                 grep -Fxq usr/share/libalpm/hooks/zzz-ayusos-audit.hook files
                 docker run --rm -v "$src:/source:ro" -v "$tmp/$file:/candidate.pkg.tar.zst:ro" \
                     archlinux:base-devel bash /source/tests/upgrade.sh /candidate.pkg.tar.zst
