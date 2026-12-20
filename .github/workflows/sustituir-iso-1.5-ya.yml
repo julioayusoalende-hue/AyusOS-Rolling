@@ -1,6 +1,7 @@
 name: Revalidar y sustituir ISO 1.5 (manual)
 on:
   workflow_dispatch:
+# Historical pinned image. Use iso-mensual.yml for the validated stable image.
 permissions:
   contents: write
 concurrency:
@@ -8,6 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   replace:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:

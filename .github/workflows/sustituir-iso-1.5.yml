@@ -1,9 +1,7 @@
 name: Sustituir la ISO estable de AyusOS Rolling 1.5
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/sustituir-iso-1.5.yml']
   workflow_dispatch:
+# Historical pinned image. Use iso-mensual.yml for the validated stable image.
 permissions:
   contents: write
 concurrency:
@@ -11,6 +9,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   replace:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:

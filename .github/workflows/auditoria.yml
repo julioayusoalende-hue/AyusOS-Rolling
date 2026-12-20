@@ -11,7 +11,7 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
@@ -33,6 +33,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ matrix.branch }}
         run: |
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            sha=$(git -C source rev-parse HEAD)
+            for i in {1..120}; do
+              status=$(gh api "repos/julioayusoalende-hue/AyusOS-Linux/actions/workflows/build.yml/runs?branch=$BRANCH&head_sha=$sha&per_page=1" --jq ".workflow_runs[0].status")
+              [[ $status == queued || $status == in_progress || $status == waiting ]] || break
+              sleep 60
+            done
+          fi
           python3 scripts/check-matrix.py "$BRANCH"
           test "$(git -C source rev-parse HEAD)" = "$(sed -n 's/^sha=//p' "$GITHUB_OUTPUT")"
       - name: Perfil y programas

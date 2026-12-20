@@ -104,6 +104,7 @@ jobs:
           sed -Ei '\@^[[:space:]]*NoExtract[[:space:]]*=.*usr/share/(doc|man)@d' /etc/pacman.conf
           install -d -m755 /usr/share/doc /usr/share/man
           bash source/branding/packages/test-migration.sh
+          bash source/tests/upgrade.sh candidate/ayusos-branding-*.pkg.tar.zst
           mapfile -t legacy < <(awk -F'|' '{ print "cachyos/" $2 }' upstream.tsv)
           pacman -S --needed --noconfirm "${legacy[@]}"
           localrepo=$(mktemp -d)
@@ -127,6 +128,7 @@ jobs:
           pacman -U --needed --noconfirm candidate/*.pkg.tar.zst
           bash source/tests/check-update.sh
           bash source/tests/check-tray.sh
+          test -s /usr/share/libalpm/hooks/zzz-ayusos-audit.hook
           python3 source/tests/check-labels.py
           pacman -Qkk ayusos-apps
           test "$(pacman -Qoq /usr/bin/cachyos-hello /usr/bin/cachyos-pi /usr/lib/arch-update/arch-update-tray \

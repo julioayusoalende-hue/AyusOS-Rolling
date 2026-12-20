@@ -23,7 +23,9 @@ jobs:
         id: source
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 controls/scripts/check-matrix.py "$SOURCE_BRANCH"
+        run: |
+          python3 controls/scripts/test-matrix.py
+          python3 controls/scripts/check-matrix.py "$SOURCE_BRANCH" --release
       - uses: actions/checkout@v6
         with:
           repository: julioayusoalende-hue/AyusOS-Linux
@@ -54,13 +56,24 @@ jobs:
           sudo apt-get -qq install squashfs-tools libarchive-tools
           images=("$RUNNER_TEMP/image/"*.iso)
           test "${#images[@]}" -eq 1
+          printf '%s  %s\n' '${{ steps.source.outputs.iso_sha }}' "${images[0]}" | sha256sum --strict -c
           bsdtar -xOf "${images[0]}" arch/x86_64/airootfs.sfs > "$RUNNER_TEMP/airootfs.sfs"
           unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" etc/pacman.conf > "$RUNNER_TEMP/pacman.conf"
           grep -Fxq 'Include = /etc/pacman.d/ayusos.conf' "$RUNNER_TEMP/pacman.conf"
           unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" etc/ayusos-iso-channel | grep -Fx stable
           unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" etc/pacman.d/ayusos.conf | cmp - source/branding/packages/ayusos.conf
           unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" usr/share/pacman/keyrings/ayusos.asc | cmp - source/branding/packages/ayusos.asc
+          for file in main.py configure.py module.desc; do
+            path="usr/lib/calamares/modules/ayusosstorage/$file"
+            unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" "$path" | cmp - "source/archiso/airootfs/$path"
+          done
+          unsquashfs -cat "$RUNNER_TEMP/airootfs.sfs" usr/bin/ayusos-control-center > "$RUNNER_TEMP/center"
+          test -s "$RUNNER_TEMP/center"
           rm -- "$RUNNER_TEMP/airootfs.sfs"
+      - name: Validar las migraciones y el repositorio firmado antes de publicar
+        run: |
+          sudo apt-get -qq install imagemagick
+          CHECK_UPGRADE=1 bash controls/scripts/audit-pacman.sh source
       - name: Sustituir los archivos de la release estable
         env:
           GH_TOKEN: ${{ github.token }}
@@ -72,6 +85,7 @@ jobs:
           version=${tag#v}
           iso="ayusos-rolling-$version-x86_64.iso"
           bash source/branding/releases/prepare-release.sh "$RUNNER_TEMP/image" "$RUNNER_TEMP/release" "$version"
+          printf '%s  %s\n' '${{ steps.source.outputs.iso_sha }}' "$RUNNER_TEMP/release/$iso" | sha256sum --strict -c
           assets=("$iso.part-01" "$iso.part-02" "$iso.parts.sha256" "$iso.sha256")
           gh release view "$tag" --json body --jq .body > "$RUNNER_TEMP/previous.md"
           cd "$RUNNER_TEMP/release"

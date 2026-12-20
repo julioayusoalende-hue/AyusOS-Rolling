@@ -37,6 +37,12 @@ for name in ayusos-branding ayusos-apps limine-editor limine-snapper-sync ayusos
             grep -Fxq "depend = ayusos-control-center" info
             grep -Fxq usr/bin/cachyos-hello files ;;
         ayusos-branding)
+            if [[ ${CHECK_UPGRADE:-0} == 1 ]]; then
+                grep -Fxq usr/lib/ayusos/audit-branding files
+                grep -Fxq usr/share/libalpm/hooks/zzz-ayusos-audit.hook files
+                docker run --rm -v "$src:/source:ro" -v "$tmp/$file:/candidate.pkg.tar.zst:ro" \
+                    archlinux:base-devel bash /source/tests/upgrade.sh /candidate.pkg.tar.zst
+            fi
             grep -Fxq usr/share/libalpm/hooks/zz-ayusos-profile.hook files
             grep -Fxq usr/lib/ayusos/protect-profile files
             grep -Fxq usr/share/ayusos-profile/etc/skel/.config/ghostty/config.ghostty files

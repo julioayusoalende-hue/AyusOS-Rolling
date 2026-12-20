@@ -1,9 +1,7 @@
 name: Publicar AyusOS Rolling 2.0
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['releases/2.0.md', '.github/workflows/publicar-2.0.yml']
+# Historical pinned image. Use iso-mensual.yml for the validated stable image.
 permissions:
   contents: write
   actions: read
@@ -12,6 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:

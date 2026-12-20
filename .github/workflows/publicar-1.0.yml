@@ -1,11 +1,8 @@
 name: Publicar AyusOS Rolling 1.0
 
 on:
-  push:
-    branches: [main]
-    paths: ['releases/1.0.md']
   workflow_dispatch:
-
+# Historical pinned image. Use iso-mensual.yml for the validated stable image.
 permissions:
   contents: read
 
@@ -15,11 +12,13 @@ concurrency:
 
 jobs:
   iso:
+    if: false
     uses: julioayusoalende-hue/AyusOS-Linux/.github/workflows/build.yml@53c27212b8f238d4bf9bd5e0527d27539cd568b6
     with:
       source_revision: 53c27212b8f238d4bf9bd5e0527d27539cd568b6
 
   release:
+    if: false
     name: Publicar la ISO de la versión estable
     needs: iso
     runs-on: ubuntu-latest

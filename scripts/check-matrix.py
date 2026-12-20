@@ -1,6 +1,7 @@
 """Validate the exact revision and every installation, including retries."""
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -17,11 +18,30 @@ def check(jobs):
         raise ValueError(f"Matriz inválida ({len(tests)}). Diferencias: {sorted(EXPECTED ^ names)}. Fallos: {failed}")
 
 
+def verified_image(jobs):
+    check(jobs)
+    digests = set()
+    for job in jobs:
+        if job["name"] not in EXPECTED:
+            continue
+        proofs = [step for step in job.get("steps", [])
+                  if step["name"].startswith("Installed desktop verified ")]
+        if len(proofs) != 1 or proofs[0]["conclusion"] != "success":
+            raise ValueError("Sin arranque verificado en " + job["name"])
+        match = re.fullmatch(r"Installed desktop verified ([a-f0-9]{64})", proofs[0]["name"])
+        if not match:
+            raise ValueError("SHA-256 inválido")
+        digests.add(match[1])
+    if len(digests) != 1:
+        raise ValueError("Se probaron imágenes distintas")
+    return digests.pop()
+
+
 def api(path):
     return json.loads(subprocess.check_output(["gh", "api", "repos/julioayusoalende-hue/AyusOS-Linux/" + path]))
 
 
-def main(branch):
+def main(branch, release=False):
     sha = api("git/ref/heads/" + branch)["object"]["sha"]
     runs = api("actions/workflows/build.yml/runs?branch=" + branch + "&head_sha=" + sha + "&per_page=1")
     if not runs["workflow_runs"]:
@@ -36,11 +56,17 @@ def main(branch):
     check(data["jobs"])
     if run["conclusion"] != "success" or run["status"] != "completed":
         sys.exit("Ejecución sin éxito")
+    digest = None
+    if release or branch == "feature/ayusos-cachyos-kde":
+        digest = verified_image(data["jobs"])
+        print("20 arranques verificados", digest)
     if "GITHUB_OUTPUT" in os.environ:
         with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+            if digest:
+                print(f"iso_sha={digest}", file=out)
             print(f"run_id={run['id']}", f"sha={sha}", sep="\n", file=out)
     print("20/20 instalaciones correctas")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], "--release" in sys.argv)

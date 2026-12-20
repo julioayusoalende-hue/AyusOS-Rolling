@@ -1,11 +1,8 @@
 name: Publicar AyusOS Rolling 1.5
 
 on:
-  push:
-    branches: [main]
-    paths: ['releases/1.5.md']
   workflow_dispatch:
-
+# Historical pinned image. Use iso-mensual.yml for the validated stable image.
 permissions:
   contents: read
 
@@ -15,6 +12,7 @@ concurrency:
 
 jobs:
   release:
+    if: false
     name: Publicar la ISO comprobada de AyusOS Rolling 1.5
     runs-on: ubuntu-latest
     timeout-minutes: 45
