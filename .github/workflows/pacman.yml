@@ -128,6 +128,10 @@ jobs:
           pacman -U --needed --noconfirm candidate/*.pkg.tar.zst
           bash source/tests/check-update.sh
           bash source/tests/check-tray.sh
+          # Validate deployed files after pacman's profile hook, before signing.
+          bash source/tests/themes.sh /
+          cmp source/branding/themes/theme.txt /usr/share/grub/themes/AyusOS/theme.txt
+          cmp source/branding/themes/login.conf /usr/lib/plasmalogin/plasmalogin.conf.d/90-ayusos.conf
           test -s /usr/share/libalpm/hooks/zzz-ayusos-audit.hook
           python3 source/tests/check-labels.py
           pacman -Qkk ayusos-apps
