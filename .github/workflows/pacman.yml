@@ -164,6 +164,7 @@ jobs:
           test -s /usr/local/share/icons/AyusOS/128x128/apps/ayusos-inicio.png
           wallpapers=/usr/local/share/wallpapers
           for spec in claro:images oscuro:images_dark; do
+              cmp "source/branding/cumbre-de-jade/${spec%:*}.jpg" "$wallpapers/Next/contents/${spec#*:}/3840x2160.jpg"
               for id in blason-ayuso templario tempestad; do
                   cmp "source/branding/wallpapers/$id/${spec%:*}.jpg" "$wallpapers/org.ayusos.wallpaper.$id/contents/${spec#*:}/2560x1440.jpg"
               done
