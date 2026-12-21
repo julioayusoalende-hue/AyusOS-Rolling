@@ -1,0 +1,102 @@
+name: Actualizar solo Limine Editor
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Versión estable de Limine Editor
+        required: true
+        default: '0.1.12'
+
+permissions:
+  contents: read
+
+# Serialize with the full repository publisher to preserve its other packages.
+concurrency:
+  group: ayusos-pacman-repository
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    permissions:
+      contents: write
+    steps:
+      - name: Preparar herramientas
+        run: pacman -Syu --noconfirm --needed git gnupg python python-pyqt5 polkit hicolor-icon-theme
+      - name: Validar versión
+        env:
+          VERSION: ${{ inputs.version }}
+        run: '[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]'
+        shell: bash
+      - uses: actions/checkout@v6
+        with:
+          repository: julioayusoalende-hue/limine-editor
+          ref: v${{ inputs.version }}
+          path: editor
+          persist-credentials: false
+      - name: Probar y compilar Limine Editor
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          set -euo pipefail
+          useradd --create-home builder
+          chown -R builder:builder editor
+          cd editor
+          python -m unittest discover -s tests -v
+          runuser -u builder -- bash packaging/build.sh arch
+          test "$(pacman -Qp dist/*.pkg.tar.zst)" = "limine-editor $VERSION-1"
+      - uses: actions/checkout@v6
+        with:
+          repository: julioayusoalende-hue/AyusOS-Linux
+          ref: dadaf7f6b1f673374941379d9fd31d4608011e0f
+          path: source
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: pacman-repo
+          path: publisher
+      - name: Conservar los paquetes actuales del índice
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir candidate
+          python - <<'PY'
+          from pathlib import Path
+          import shutil
+          import tarfile
+          root = Path('publisher/x86_64')
+          with tarfile.open(root / 'ayusos.db', 'r:gz') as db:
+              for member in db.getmembers():
+                  if not member.name.endswith('/desc'):
+                      continue
+                  fields = db.extractfile(member).read().decode().splitlines()
+                  name = fields[fields.index('%NAME%') + 1]
+                  if name == 'limine-editor':
+                      continue
+                  filename = fields[fields.index('%FILENAME%') + 1]
+                  if Path(filename).name != filename:
+                      raise ValueError(filename)
+                  shutil.copy2(root / filename, Path('candidate') / filename)
+          PY
+          cp editor/dist/*.pkg.tar.zst candidate/
+          pacman -Qip candidate/limine-editor-*.pkg.tar.zst
+      - name: Firmar y publicar con la clave habitual de AyusOS
+        shell: bash
+        env:
+          AYUSOS_SIGNING_SUBKEY: ${{ secrets.AYUSOS_SIGNING_SUBKEY }}
+          AYUSOS_SIGNING_PASSPHRASE: ${{ secrets.AYUSOS_SIGNING_PASSPHRASE }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          bash source/branding/packages/sign.sh candidate publisher/x86_64 source/branding/packages/ayusos.asc
+          sed -i -E "s/^limine-editor v[0-9]+\.[0-9]+\.[0-9]+$/limine-editor v$VERSION/" publisher/x86_64/input.lock
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/publisher"
+          git -C publisher config user.name 'github-actions[bot]'
+          git -C publisher config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C publisher add -- x86_64
+          git -C publisher commit -m "Actualizar Limine Editor a $VERSION"
+          git -C publisher push origin HEAD:refs/heads/pacman-repo
