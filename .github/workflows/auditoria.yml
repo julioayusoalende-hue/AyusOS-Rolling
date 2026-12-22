@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
       - name: Validar el control de resultados
         run: python3 scripts/test-matrix.py
-      - name: Revisar las 20 instalaciones de la revisión actual
+      - name: Revisar todas las instalaciones de la revisión actual
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ matrix.branch }}

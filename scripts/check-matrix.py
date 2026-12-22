@@ -5,17 +5,21 @@ import re
 import subprocess
 import sys
 
-EXPECTED = {f"Testing ({boot} / {fs})"
+ONLINE = {f"Testing ({boot} / {fs})"
             for boot in ("limine", "grub", "systemd-boot", "refind")
             for fs in ("btrfs", "xfs", "ext4", "f2fs", "zfs")}
 
 
-def check(jobs):
-    tests = [j for j in jobs if j["name"].startswith("Testing (")]
+OFFLINE = {"Offline (grub / btrfs)", "Offline (grub / ext4)"}
+EXPECTED = ONLINE | OFFLINE
+
+
+def check(jobs, expected=EXPECTED):
+    tests = [j for j in jobs if j["name"].startswith(("Testing (", "Offline ("))]
     names = {j["name"] for j in tests}
     failed = [j["name"] for j in tests if j["conclusion"] != "success"]
-    if len(tests) != len(EXPECTED) or names != EXPECTED or failed:
-        raise ValueError(f"Matriz inválida ({len(tests)}). Diferencias: {sorted(EXPECTED ^ names)}. Fallos: {failed}")
+    if len(tests) != len(expected) or names != expected or failed:
+        raise ValueError(f"Matriz inválida ({len(tests)}). Diferencias: {sorted(expected ^ names)}. Fallos: {failed}")
 
 
 def verified_image(jobs):
@@ -53,19 +57,20 @@ def main(branch, release=False):
     data = api(f"actions/runs/{run['id']}/jobs?per_page=100")
     if data["total_count"] != len(data["jobs"]):
         sys.exit("Resultados incompletos")
-    check(data["jobs"])
+    expected = ONLINE if branch == "release/rolling-1.5.1" and not release else EXPECTED
+    check(data["jobs"], expected)
     if run["conclusion"] != "success" or run["status"] != "completed":
         sys.exit("Ejecución sin éxito")
     digest = None
     if release or branch == "feature/ayusos-cachyos-kde":
         digest = verified_image(data["jobs"])
-        print("20 arranques verificados", digest)
+        print(f"{len(expected)} arranques verificados", digest)
     if "GITHUB_OUTPUT" in os.environ:
         with open(os.environ["GITHUB_OUTPUT"], "a") as out:
             if digest:
                 print(f"iso_sha={digest}", file=out)
             print(f"run_id={run['id']}", f"sha={sha}", sep="\n", file=out)
-    print("20/20 instalaciones correctas")
+    print(f"{len(expected)}/{len(expected)} instalaciones correctas")
 
 
 if __name__ == "__main__":

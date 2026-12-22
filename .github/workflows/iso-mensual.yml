@@ -19,7 +19,7 @@ jobs:
         with:
           persist-credentials: false
           path: controls
-      - name: Validar las 20 instalaciones de la revisión actual
+      - name: Validar todas las instalaciones de la revisión actual
         id: source
         env:
           GH_TOKEN: ${{ github.token }}
