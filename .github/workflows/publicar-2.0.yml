@@ -24,7 +24,7 @@ jobs:
         with:
           persist-credentials: false
           path: controls
-      - name: Validar las 20 instalaciones de la revisión actual
+      - name: Validar todas las instalaciones de la revisión actual
         id: source
         env:
           GH_TOKEN: ${{ github.token }}
@@ -101,6 +101,6 @@ jobs:
           rm -- "$RUNNER_TEMP/image/"*.iso
           printf '%s  %s\n' '7402a1871b25e1d73f919cbca8e776e765fc8f2fb4d43059b7cf2262eaaa9754' "$RUNNER_TEMP/release/$iso" | sha256sum --strict -c
           cp controls/releases/2.0.md "$RUNNER_TEMP/notes.md"
-          printf '\n[20 instalaciones verificadas](https://github.com/%s/actions/runs/%s) · [Código fuente](https://github.com/%s/tree/%s)\n' "$SOURCE_REPO" "$SOURCE_RUN" "$SOURCE_REPO" "$SOURCE_SHA" >> "$RUNNER_TEMP/notes.md"
+          printf '\n[22 instalaciones verificadas](https://github.com/%s/actions/runs/%s) · [Código fuente](https://github.com/%s/tree/%s)\n' "$SOURCE_REPO" "$SOURCE_RUN" "$SOURCE_REPO" "$SOURCE_SHA" >> "$RUNNER_TEMP/notes.md"
           cd "$RUNNER_TEMP/release"
           python3 "$GITHUB_WORKSPACE/controls/scripts/replace-2.0.py" "$RUNNER_TEMP/notes.md"
