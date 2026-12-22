@@ -1,5 +1,7 @@
 # AyusOS Rolling
 
+<a href="https://sourceforge.net/projects/ayusos-linux/"><img align="right" width="125" src="https://b.sf-syn.com/badge_img/4175748/oss-users-love-us-white" alt="SourceForge · Users Love Us · AyusOS Linux"></a>
+
 **KDE Plasma · x86-64 · Actualización continua**
 
 Prueba AyusOS desde un USB e instálalo con Calamares. El Centro de control reúne herramientas para revisar el equipo, actualizar paquetes y recuperar el escritorio.
