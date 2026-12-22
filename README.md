@@ -1,56 +1,93 @@
-# AyusOS Rolling Release
+# AyusOS Rolling
 
-AyusOS Rolling Release es la edición de actualización continua de AyusOS para equipos x86‑64. Incluye KDE Plasma, el instalador Calamares y una sesión Live para probar el escritorio antes de instalar.
+**KDE Plasma · x86-64 · Actualización continua**
+
+Prueba AyusOS desde un USB e instálalo con Calamares. El Centro de control reúne herramientas para revisar el equipo, actualizar paquetes y recuperar el escritorio.
+
+**[Descargar ISO 2.0 en SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/rolling/2.0/ayusos-rolling-2.0-x86_64.iso)** · **[Descargar ISO 2.0 en Internet Archive](https://archive.org/download/ayusos-rolling-2.0-7402a1871b25/ayusos-rolling-2.0-x86_64.iso)** · [SHA-256](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.0/ayusos-rolling-2.0-x86_64.iso.sha256)
+
+[Instalación](#probar-e-instalar) · [Novedades](#novedades-por-pacman) · [Fondos](#galería-de-fondos) · [Soporte](#código-y-soporte)
+
+| Cumbre de Jade · Amanecer | Cumbre de Jade · Noche |
+| --- | --- |
+| [![Cumbre de Jade · claro](docs/fondos/cumbre-de-jade-claro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/cumbre-de-jade/claro.jpg) | [![Cumbre de Jade · oscuro](docs/fondos/cumbre-de-jade-oscuro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/cumbre-de-jade/oscuro.jpg) |
 
 ## Descargar y verificar la ISO
 
-**AyusOS Rolling 2.0 estable · x86-64**
+Elige **uno** de los dos servidores de arriba para descargar la imagen completa de 3,51 GiB. Guarda el [archivo de verificación](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.0/ayusos-rolling-2.0-x86_64.iso.sha256) junto a la ISO y ejecuta en esa carpeta la siguiente orden.
 
-**[Descargar la ISO completa en Internet Archive](https://archive.org/download/ayusos-rolling-2.0-7402a1871b25/ayusos-rolling-2.0-x86_64.iso)** · [SHA-256](https://archive.org/download/ayusos-rolling-2.0-7402a1871b25/ayusos-rolling-2.0-x86_64.iso.sha256)
+```bash
+sha256sum -c ayusos-rolling-2.0-x86_64.iso.sha256
+```
 
-Guarda ambos archivos en la misma carpeta y ejecuta `sha256sum -c ayusos-rolling-2.0-x86_64.iso.sha256`. Comprueba que el resultado es correcto antes de grabar la imagen.
+Comprueba que el resultado sea correcto antes de grabar el USB. [Copia de la suma en Internet Archive](https://archive.org/download/ayusos-rolling-2.0-7402a1871b25/ayusos-rolling-2.0-x86_64.iso.sha256) · [Notas de la versión 2.0](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v2.0)
 
-[Descarga en dos partes e instrucciones para unirlas en GitHub](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v2.0)
+<details>
+<summary>Descarga alternativa desde GitHub en dos partes</summary>
 
-El instalador exige un disco de al menos 24 GiB. Comprueba también que queden 16 GiB libres en la raíz tras montarla. Para probar AyusOS en una máquina virtual recomendamos 40 GiB.
+Descarga los cuatro archivos en la misma carpeta. Necesitarás unos 7,1 GiB libres para guardar las partes y la imagen final.
 
-- [20 pruebas de instalación superadas](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/50242424043)
+[Parte 1](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.0/ayusos-rolling-2.0-x86_64.iso.part-01) · [Parte 2](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.0/ayusos-rolling-2.0-x86_64.iso.part-02) · [Sumas de las partes](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.0/ayusos-rolling-2.0-x86_64.iso.parts.sha256) · [Suma de la ISO](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.0/ayusos-rolling-2.0-x86_64.iso.sha256)
 
-## Novedades de la 2.0
+En Linux, ejecuta las tres órdenes encadenadas para verificar las partes antes de unirlas y comprobar después la imagen completa.
 
-**AyusOS Control Center 1.0** reúne doce accesos en el menú **AyusOS Herramientas**. Desde allí puedes abrir Limine Editor, consultar el estado del equipo y del repositorio, revisar la caché de paquetes, gestionar instantáneas Btrfs y recuperar la apariencia de Plasma. Pulsa **Ctrl+F** para buscar una herramienta.
+```bash
+sha256sum -c ayusos-rolling-2.0-x86_64.iso.parts.sha256 &&
+cat ayusos-rolling-2.0-x86_64.iso.part-01 ayusos-rolling-2.0-x86_64.iso.part-02 > ayusos-rolling-2.0-x86_64.iso &&
+sha256sum -c ayusos-rolling-2.0-x86_64.iso.sha256
+```
 
-![AyusOS Control Center en una sesión de Plasma actualizada desde la 1.5](docs/capturas/control-center-1.0.png)
+</details>
 
-**¿Vienes de la 1.5?** Si ya tienes `ayusos-apps` y el repositorio firmado activo, recibirás el Centro de control al actualizar con `sudo pacman -Syu`. Si instalaste la imagen original sin el repositorio, [actívalo una vez](#actualizar-limine-editor). Puedes conservar tu instalación.
+## Novedades por Pacman
 
-## Escritorio e instalación
+**La ISO estable sigue siendo la 2.0.** Las novedades posteriores, entre ellas AyusOS Doctor y Cumbre de Jade, llegan al actualizar el sistema instalado. Si ya tienes el repositorio firmado `[ayusos]` y `ayusos-apps`, abre **AyusOS Update** o ejecuta `sudo pacman -Syu`. Si vienes de la primera 1.5 sin el repositorio, [recupéralo sin reinstalar](#actualizar-limine-editor).
 
-| Sesión Live con KDE Plasma | Selección de escritorio en Calamares |
+Abre **AyusOS Herramientas → AyusOS Control Center**. Pulsa **Ctrl+F** para buscar entre doce accesos o **Ctrl+D** para abrir Doctor.
+
+### AyusOS Doctor y actualizaciones
+
+| Diagnóstico y reparación | Limpieza semanal |
 | --- | --- |
-| ![AyusOS Bienvenida y el fondo verde en la sesión Live](docs/capturas/plasma-live.png) | ![KDE Plasma como única opción de escritorio de AyusOS Rolling](docs/capturas/calamares-plasma.png) |
+| ![Acciones de Doctor y comprobación previa](docs/capturas/doctor.png) | ![Confirmación del mantenimiento semanal](docs/capturas/semanal.png) |
 
-![Diapositiva de AyusOS Software en el recorrido de Calamares](docs/capturas/calamares-recorrido.png)
+- **Doctor** reúne diez comprobaciones. Revisa espacio, servicios, sesión, paquetes, arranque, núcleos y firmas. Detecta migraciones incompletas y permite revisar las reparaciones antes de aceptarlas.
+- **AyusOS Update** distingue en la bandeja si hay actualizaciones pendientes. Antes de actualizar comprueba el espacio de la raíz y de arranque, el bloqueo y la base de datos de Pacman y la firma del índice de AyusOS. El comando directo `pacman -Syu` conserva su comportamiento habitual.
+- **Repositorios y firmas** permite revisar los índices locales, verificarlos en línea y recuperar la configuración de AyusOS.
+- **Núcleo de respaldo** ofrece una segunda opción de arranque si solo hay un núcleo. Prueba la alternativa al reiniciar. Una protección de Pacman impide retirar en una sola operación todos los núcleos Linux detectados.
+
+### Mantenimiento y recuperación
+
+| Mantenimiento y limpieza | Copias del escritorio |
+| --- | --- |
+| ![Análisis del espacio recuperable en la caché de Pacman](docs/capturas/cache.png) | ![Crear y restaurar copias de las preferencias del escritorio](docs/capturas/copias.png) |
+
+- **Mantenimiento** calcula cuánto espacio puedes recuperar. La limpieza semanal es opcional, se programa los domingos entre las 12:00 y las 12:30 y conserva las tres versiones más recientes de cada paquete por arquitectura, además de la instalada.
+- **Apariencia → Copias del escritorio** guarda el panel, los atajos y las preferencias de Plasma, KWin y Dolphin. Al restaurar crea primero una copia del estado actual. Vuelve a iniciar sesión para aplicar el cambio. Guarda aparte los fondos y temas externos.
+- **Apariencia** permite recuperar por separado el tema global, el panel y el fondo de AyusOS y deshacer los cambios.
+- **Instantáneas** permite crear y consultar instantáneas de la raíz y extraer archivos con Btrfs y Snapper configurado. Para restaurar desde Limine, arranca una instantánea disponible en *Snapshots* y abre el asistente de recuperación. Mantén una copia externa de tus datos, ya que la raíz puede excluir `/home` y la partición de arranque.
+- **Limine Editor** permite editar el menú de arranque y recibe actualizaciones por Pacman.
+
+[Paquetes firmados](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/51090332213) · [22 pruebas de instalación de la compilación posterior a la 2.0](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/51090280064)
 
 ## Galería de fondos
 
-La 2.0 incluye once parejas de fondos para Plasma con variantes claras y oscuras.
+**Cumbre de Jade** es el nuevo fondo predeterminado en 4K. Plasma alterna el amanecer y la noche según el esquema de color. La colección actualizada reúne **12 parejas**. Pulsa cualquier miniatura para abrir el original a resolución completa.
 
-| Fondo | Claro | Oscuro |
+| Colección | Claro | Oscuro |
 | --- | --- | --- |
-| **Madrid · Gran Vía** | ![Madrid · Gran Vía, versión clara](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9/branding/wallpapers/madrid-gran-via/claro.jpg) | ![Madrid · Gran Vía, versión oscura](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9/branding/wallpapers/madrid-gran-via/oscuro.jpg) |
-| Falla de Jade | ![Falla de Jade, versión clara](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9/branding/wallpapers/falla-de-jade/claro.jpg) | ![Falla de Jade, versión oscura](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9/branding/wallpapers/falla-de-jade/oscuro.jpg) |
-| Anillo de Bruma | ![Anillo de Bruma, versión clara](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9/branding/wallpapers/anillo-de-bruma/claro.jpg) | ![Anillo de Bruma, versión oscura](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9/branding/wallpapers/anillo-de-bruma/oscuro.jpg) |
-| Costa del Flysch | ![Costa del Flysch, versión clara](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9/branding/wallpapers/costa-del-flysch/claro.jpg) | ![Costa del Flysch, versión oscura](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9/branding/wallpapers/costa-del-flysch/oscuro.jpg) |
-| Patio de Azahar | ![Patio de Azahar, versión clara](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9/branding/wallpapers/patio-de-azahar/claro.jpg) | ![Patio de Azahar, versión oscura](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9/branding/wallpapers/patio-de-azahar/oscuro.jpg) |
-| Teide de Obsidiana | ![Teide de Obsidiana, versión clara](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9/branding/wallpapers/teide-de-obsidiana/claro.jpg) | ![Teide de Obsidiana, versión oscura](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9/branding/wallpapers/teide-de-obsidiana/oscuro.jpg) |
-| Lavanda de la Alcarria | ![Lavanda de la Alcarria, versión clara](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9/branding/wallpapers/lavanda-de-la-alcarria/claro.jpg) | ![Lavanda de la Alcarria, versión oscura](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9/branding/wallpapers/lavanda-de-la-alcarria/oscuro.jpg) |
-| Pulso de Terminal | ![Pulso de Terminal, versión clara](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9/branding/wallpapers/pulso-de-terminal/claro.jpg) | ![Pulso de Terminal, versión oscura](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9/branding/wallpapers/pulso-de-terminal/oscuro.jpg) |
-| Blasón de Ayuso | ![Blasón de Ayuso claro](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9/branding/wallpapers/blason-ayuso/claro.jpg) | ![Blasón de Ayuso oscuro](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9/branding/wallpapers/blason-ayuso/oscuro.jpg) |
-| El templario de Ayuso | ![El templario de Ayuso claro](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9/branding/wallpapers/templario/claro.jpg) | ![El templario de Ayuso oscuro](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9/branding/wallpapers/templario/oscuro.jpg) |
-| Tempestad del Atlántico | ![Tempestad del Atlántico claro](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9/branding/wallpapers/tempestad/claro.jpg) | ![Tempestad del Atlántico oscuro](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9/branding/wallpapers/tempestad/oscuro.jpg) |
-
-[Ver y descargar los originales de la 2.0](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/d5b8b8df21b7a3ae3ad6badde0ba1a723ff92cf9/branding/wallpapers)
+| Cumbre de Jade | [![Cumbre de Jade · claro](docs/fondos/cumbre-de-jade-claro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/cumbre-de-jade/claro.jpg) | [![Cumbre de Jade · oscuro](docs/fondos/cumbre-de-jade-oscuro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/cumbre-de-jade/oscuro.jpg) |
+| Madrid · Gran Vía | [![Madrid · Gran Vía · claro](docs/fondos/madrid-gran-via-claro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/madrid-gran-via/claro.jpg) | [![Madrid · Gran Vía · oscuro](docs/fondos/madrid-gran-via-oscuro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/madrid-gran-via/oscuro.jpg) |
+| Falla de Jade | [![Falla de Jade · claro](docs/fondos/falla-de-jade-claro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/falla-de-jade/claro.jpg) | [![Falla de Jade · oscuro](docs/fondos/falla-de-jade-oscuro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/falla-de-jade/oscuro.jpg) |
+| Anillo de Bruma | [![Anillo de Bruma · claro](docs/fondos/anillo-de-bruma-claro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/anillo-de-bruma/claro.jpg) | [![Anillo de Bruma · oscuro](docs/fondos/anillo-de-bruma-oscuro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/anillo-de-bruma/oscuro.jpg) |
+| Costa del Flysch | [![Costa del Flysch · claro](docs/fondos/costa-del-flysch-claro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/costa-del-flysch/claro.jpg) | [![Costa del Flysch · oscuro](docs/fondos/costa-del-flysch-oscuro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/costa-del-flysch/oscuro.jpg) |
+| Patio de Azahar | [![Patio de Azahar · claro](docs/fondos/patio-de-azahar-claro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/patio-de-azahar/claro.jpg) | [![Patio de Azahar · oscuro](docs/fondos/patio-de-azahar-oscuro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/patio-de-azahar/oscuro.jpg) |
+| Teide de Obsidiana | [![Teide de Obsidiana · claro](docs/fondos/teide-de-obsidiana-claro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/teide-de-obsidiana/claro.jpg) | [![Teide de Obsidiana · oscuro](docs/fondos/teide-de-obsidiana-oscuro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/teide-de-obsidiana/oscuro.jpg) |
+| Lavanda de la Alcarria | [![Lavanda de la Alcarria · claro](docs/fondos/lavanda-de-la-alcarria-claro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/lavanda-de-la-alcarria/claro.jpg) | [![Lavanda de la Alcarria · oscuro](docs/fondos/lavanda-de-la-alcarria-oscuro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/lavanda-de-la-alcarria/oscuro.jpg) |
+| Pulso de Terminal | [![Pulso de Terminal · claro](docs/fondos/pulso-de-terminal-claro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/pulso-de-terminal/claro.jpg) | [![Pulso de Terminal · oscuro](docs/fondos/pulso-de-terminal-oscuro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/pulso-de-terminal/oscuro.jpg) |
+| Blasón de Ayuso | [![Blasón de Ayuso · claro](docs/fondos/blason-ayuso-claro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/blason-ayuso/claro.jpg) | [![Blasón de Ayuso · oscuro](docs/fondos/blason-ayuso-oscuro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/blason-ayuso/oscuro.jpg) |
+| El templario de Ayuso | [![El templario de Ayuso · claro](docs/fondos/templario-claro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/templario/claro.jpg) | [![El templario de Ayuso · oscuro](docs/fondos/templario-oscuro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/templario/oscuro.jpg) |
+| Tempestad del Atlántico | [![Tempestad del Atlántico · claro](docs/fondos/tempestad-claro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/tempestad/claro.jpg) | [![Tempestad del Atlántico · oscuro](docs/fondos/tempestad-oscuro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/tempestad/oscuro.jpg) |
 
 ## AyusOS Rolling y AyusOS Debian
 
@@ -59,8 +96,8 @@ La 2.0 incluye once parejas de fondos para Plasma con variantes claras y oscuras
 | Base | Arch Linux con el conjunto de paquetes de CachyOS | Debian 13 «trixie» estable |
 | Actualizaciones | Continuas con pacman | Actualizaciones de Debian estable con APT |
 | Escritorio | KDE Plasma y Dolphin | GNOME y Archivos |
-| Aplicaciones de mantenimiento | AyusOS Bienvenida, AyusOS Software y AyusOS Update | AiO Debian GUI |
-| Aspecto | Paleta teal, Papirus Dark, fondos verdes y parejas claro/oscuro | Personalización de GNOME y colección de fondos de AyusOS |
+| Aplicaciones de mantenimiento | Control Center, Doctor, Software y Update | AiO Debian GUI |
+| Aspecto | Paleta teal, Papirus Dark, Cumbre de Jade y parejas claro/oscuro | Personalización de GNOME y colección de fondos de AyusOS |
 | Prueba e instalación | Sesión Live con Calamares y opciones de gestor de arranque | Sesión Live GNOME con Calamares |
 
 [AyusOS Linux 1.5, edición Debian](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/v1.5-recovery)
@@ -69,19 +106,35 @@ Ediciones anteriores · [1.5 estable](https://github.com/julioayusoalende-hue/Ay
 
 ## Probar e instalar
 
+Guarda una copia externa de tus datos. La 2.0 exige un disco de al menos 24 GiB y comprueba que la raíz montada tenga 16 GiB libres. Recomendamos 40 GiB para una máquina virtual.
+
 1. En un equipo físico, graba la ISO en un USB con un programa de creación de medios de arranque. En una máquina virtual, conecta la ISO como unidad óptica. Las pruebas automatizadas usan un disco virtual de 32 GB.
 2. Arranca la sesión Live. Desde **AyusOS Bienvenida**, abre **Instalar AyusOS** para iniciar Calamares.
 3. Selecciona idioma, teclado, gestor de arranque y particiones. KDE Plasma es el escritorio de esta edición. La instalación descarga paquetes y requiere conexión a Internet.
 4. Revisa el disco y las operaciones en **Resumen** antes de iniciar la instalación. Una vez terminada, reinicia y retira el medio Live.
 
+### Capturas de la ISO estable 2.0
+
+<details>
+<summary>Centro de control de la versión 2.0 antes de actualizar</summary>
+
+![Centro de control 1.0 en Plasma](docs/capturas/control-center-1.0.png)
+
+</details>
+
+| Sesión Live con KDE Plasma | Selección de escritorio en Calamares |
+| --- | --- |
+| ![AyusOS Bienvenida y el fondo verde en la sesión Live](docs/capturas/plasma-live.png) | ![KDE Plasma como única opción de escritorio de AyusOS Rolling](docs/capturas/calamares-plasma.png) |
+
+![Diapositiva de AyusOS Software en el recorrido de Calamares](docs/capturas/calamares-recorrido.png)
+
 ## Aplicaciones y ajustes
 
-- **AyusOS Bienvenida** abre los ajustes y el instalador de aplicaciones desde el sistema instalado.
-- **AyusOS Software** ofrece un catálogo de aplicaciones. **AyusOS Update** avisa cuando hay actualizaciones.
-- Ghostty es la terminal predeterminada. Se incluyen Dolphin, Okular, Thunderbird, GIMP, qBittorrent, htop y btop.
-- Plasma usa un tema de iconos basado en Papirus Dark con carpetas teal. El lanzador lleva el símbolo de AyusOS simplificado para el panel.
-- `ayusos-branding` conserva el fondo predeterminado en 3840 × 2160 e incluye ocho parejas claro y oscuro en 2560 × 1440 para Plasma.
-- Los fondos y la configuración predeterminada de Fastfetch se actualizan con `sudo pacman -Syu`. Fastfetch da prioridad al archivo personal `~/.config/fastfetch/config.jsonc` cuando existe.
+- **Bienvenida** da acceso a los ajustes y a **AyusOS Software** para instalar aplicaciones.
+- El escritorio incluye Dolphin, Firefox, Thunderbird, LibreOffice Still en español, Okular, GIMP, KTorrent, Discos de GNOME, htop y btop.
+- Plasma combina Papirus Dark con carpetas teal, Noto Sans a 11 puntos y el efecto Lámpara mágica. El tema global AyusOS Rolling permite recuperar la apariencia inicial.
+- **Aurora** coordina la pantalla de inicio de sesión, la paleta de Ghostty y el fondo compartido de GRUB y Limine. Se respetan las configuraciones personales de Ghostty.
+- Los fondos y los valores predeterminados de Fastfetch se actualizan por Pacman. Fastfetch da prioridad a `~/.config/fastfetch/config.jsonc`.
 
 ## Actualizar Limine Editor
 
