@@ -94,6 +94,12 @@ jobs:
               LIMINE_EDITOR_VERSION="${{ steps.inputs.outputs.limine_version }}" \
               bash source/branding/packages/build.sh /tmp/ayusos-apps /var/cache/pacman/pkg candidate /tmp/ayusos-debian
 
+      - uses: actions/checkout@v6
+        if: steps.inputs.outputs.publish == 'true'
+        with:
+          path: controls
+          persist-credentials: false
+
       - name: Instalar y verificar los paquetes candidatos
         if: steps.inputs.outputs.publish == 'true'
         shell: bash
@@ -129,6 +135,7 @@ jobs:
           pacman -U --needed --noconfirm candidate/*.pkg.tar.zst
           bash source/tests/check-update.sh
           bash source/tests/check-tray.sh
+          bash controls/scripts/test-doctor.sh
           # Validate deployed files after pacman's profile hook, before signing.
           bash source/tests/themes.sh /
           cmp source/branding/themes/theme.txt /usr/share/grub/themes/AyusOS/theme.txt
