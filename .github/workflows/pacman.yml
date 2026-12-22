@@ -134,6 +134,9 @@ jobs:
           cmp source/branding/themes/theme.txt /usr/share/grub/themes/AyusOS/theme.txt
           cmp source/branding/themes/login.conf /usr/lib/plasmalogin/plasmalogin.conf.d/90-ayusos.conf
           test -s /usr/share/libalpm/hooks/zzz-ayusos-audit.hook
+          cmp source/branding/packages/prepare-snapper /usr/lib/ayusos/prepare-snapper
+          test -x /usr/lib/ayusos/prepare-snapper
+          cmp source/branding/packages/04-ayusos-snapper.hook /usr/share/libalpm/hooks/04-ayusos-snapper.hook
           python3 source/tests/check-labels.py
           pacman -Qkk ayusos-apps
           test "$(pacman -Qoq /usr/bin/cachyos-hello /usr/bin/cachyos-pi /usr/lib/arch-update/arch-update-tray \
