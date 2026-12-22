@@ -1,8 +1,8 @@
-dadaf7f6b1f673374941379d9fd31d4608011e0f
-limine-snapper-sync 06cd331a2eac04c510e0a2ad2c34b9b6fdbca27f
+814512bbdca1fb704fa905c1c082c47e85d3d656
+limine-snapper-sync 9a0b8edbb6b32205e6055833c71669f4e702b7e6
 bienvenida|cachyos-hello|0.28.2-1|https://github.com/CachyOS/cachyos-welcome.git|c8f5ba4d09c5f0e3dff5b4bdca5ba197c554c7c0
 software|cachyos-packageinstaller|2.1.0-1|https://github.com/CachyOS/packageinstaller.git|f34155eedd484ac2036d4121345a243204abd446
-update|cachy-update|4.5.1-1|https://github.com/CachyOS/cachy-update.git|638c0267b5089b61267bea2bdfc2d6f2be98bcc5
+update|cachy-update|4.7.0-1|https://github.com/CachyOS/cachy-update.git|2d83ba2360d3c646a45f008358dcf588ea8b9ac9
 planificador|scx-manager|1.17.1-1|https://github.com/CachyOS/scx-manager.git|67cecd9ae91b1d02dc1426349ffe9f43774494e6
 kernel|cachyos-kernel-manager|1.19.0-1|https://github.com/CachyOS/kernel-manager.git|6b4a373e6a4e7295a0803034e597c4f2a055a411
 cachyos-hooks 2026.10.23-1
