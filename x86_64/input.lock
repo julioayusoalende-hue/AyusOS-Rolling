@@ -9,7 +9,7 @@ cachyos-hooks 2026.10.23-1
 limine-editor v0.1.12
 pacman 7.1.0.r9.g54d9411-6
 glibc 2.44+r95+ga19add984c22-1
-glib2 2.90.2-1
+glib2 2.90.3-1
 qt6-base 6.12.1-2
 qt6-declarative 6.12.1-1
 appstream-qt 1.2.4-1
