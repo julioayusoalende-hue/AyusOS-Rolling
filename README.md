@@ -8,6 +8,8 @@ Prueba AyusOS desde un USB e instálalo con Calamares. El Centro de control reú
 
 **[Descargar ISO 2.0 en SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/rolling/2.0/ayusos-rolling-2.0-x86_64.iso)** · **[Descargar ISO 2.0 en Internet Archive](https://archive.org/download/ayusos-rolling-2.0-7402a1871b25/ayusos-rolling-2.0-x86_64.iso)** · [SHA-256](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.0/ayusos-rolling-2.0-x86_64.iso.sha256)
 
+**[📚 Wiki oficial y guía de usuario](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki)** · [Guía de esta edición](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Rolling)
+
 [Instalación](#probar-e-instalar) · [Novedades](#novedades-por-pacman) · [Fondos](#galería-de-fondos) · [Soporte](#código-y-soporte)
 
 | Cumbre de Jade · Amanecer | Cumbre de Jade · Noche |
