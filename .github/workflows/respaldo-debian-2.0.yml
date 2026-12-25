@@ -79,7 +79,7 @@ jobs:
                   raise ValueError('Internet Archive credentials are unavailable or invalid for this job')
               title=iso[:-4].replace('-',' ')+(' (pre-release)' if record['prerelease'] else '')
               headers=[f'Authorization: LOW {key}:{secret}','x-archive-auto-make-bucket:1','x-archive-meta-mediatype:software','x-archive-meta-collection:open_source_software','x-archive-meta-creator:AyusOS',f'x-archive-meta-title:{title}',f"x-archive-meta-description:Verified stable release backup. Original GitHub release: {record['url']}"]
-              cmd('--retry','2','--max-time','4800','--header','@-','--upload-file',str(p),'--output','/dev/null','https://s3.us.archive.org/'+ident+'/'+urllib.parse.quote(p.name,safe=''),input=('\n'.join(headers)+'\n').encode())
+              cmd('--retry','5','--retry-delay','45','--retry-max-time','3600','--max-time','4800','--header','@-','--upload-file',str(p),'--output','/dev/null','https://s3.us.archive.org/'+ident+'/'+urllib.parse.quote(p.name,safe=''),input=('\n'.join(headers)+'\n').encode())
           with TemporaryDirectory() as work:
               root=Path(work)
               existing=metadata()
