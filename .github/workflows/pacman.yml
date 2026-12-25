@@ -81,6 +81,9 @@ jobs:
           useradd --create-home builder
           chown -R builder:builder source candidate
           install -d -o builder -g builder /tmp/ayusos-apps /tmp/ayusos-debian
+          [[ $GITHUB_RUN_ID =~ ^[1-9][0-9]+$ && $GITHUB_RUN_ATTEMPT =~ ^[1-9][0-9]{0,3}$ ]]
+          release_suffix=$(printf '%s%04d' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT")
+          grep -Fq AYUSOS_RELEASE_SUFFIX source/branding/packages/build.sh
           manifest="$GITHUB_WORKSPACE/upstream.tsv"
           mapfile -t upstream_packages < <(awk -F'|' '{ print "cachyos/" $2 }' "$manifest")
           pacman -Swdd --noconfirm "${upstream_packages[@]}" cachyos/cachyos-hooks
@@ -90,6 +93,7 @@ jobs:
           runuser -u builder -- env AYUSOS_UPSTREAM_MANIFEST="$manifest" bash source/branding/apps/build.sh /tmp/ayusos-apps
           runuser -u builder -- env AYUSOS_UPSTREAM_MANIFEST="$manifest" \
               AYUSOS_PACKAGE_VERSION="$(date -u +%Y.%m.%d).${GITHUB_RUN_NUMBER}" \
+              AYUSOS_RELEASE_SUFFIX="$release_suffix" \
               SNAPPER_REVISION="${{ steps.inputs.outputs.snapper }}" \
               LIMINE_EDITOR_VERSION="${{ steps.inputs.outputs.limine_version }}" \
               bash source/branding/packages/build.sh /tmp/ayusos-apps /var/cache/pacman/pkg candidate /tmp/ayusos-debian
@@ -111,7 +115,9 @@ jobs:
           install -d -m755 /usr/share/doc /usr/share/man
           bash source/branding/packages/test-migration.sh
           bash source/tests/snapshots.sh
-          bash source/tests/upgrade.sh candidate/ayusos-branding-*.pkg.tar.zst
+          fixtures=$(mktemp -d)
+          bash controls/scripts/fetch-upgrade-fixtures.sh "$fixtures" source/branding/packages/ayusos.asc
+          bash source/tests/upgrade.sh candidate/ayusos-branding-*.pkg.tar.zst "$fixtures"
           mapfile -t legacy < <(awk -F'|' '{ print "cachyos/" $2 }' upstream.tsv)
           pacman -S --needed --noconfirm "${legacy[@]}"
           localrepo=$(mktemp -d)
@@ -207,7 +213,12 @@ jobs:
       contents: write
     steps:
       - name: Preparar las herramientas de firma
-        run: pacman -Syu --noconfirm --needed git gnupg
+        run: pacman -Syu --noconfirm --needed git gnupg python
+
+      - uses: actions/checkout@v6
+        with:
+          path: policy
+          persist-credentials: false
 
       - uses: actions/checkout@v6
         with:
@@ -244,7 +255,7 @@ jobs:
           AYUSOS_SIGNING_SUBKEY: ${{ secrets.AYUSOS_SIGNING_SUBKEY }}
           AYUSOS_SIGNING_PASSPHRASE: ${{ secrets.AYUSOS_SIGNING_PASSPHRASE }}
         run: |
-          bash source/branding/packages/sign.sh candidate publisher/x86_64 source/branding/packages/ayusos.asc
+          bash policy/scripts/sign-protected.sh candidate publisher/x86_64 source/branding/packages/ayusos.asc
           install -m644 candidate/input.lock publisher/x86_64/input.lock
           git -C publisher add -- x86_64
           git -C publisher commit -m "Publicar paquetes AyusOS de la ejecución ${GITHUB_RUN_NUMBER}"

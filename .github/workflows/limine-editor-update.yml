@@ -47,13 +47,21 @@ jobs:
           chown -R builder:builder editor
           cd editor
           python -m unittest discover -s tests -v
+          [[ $GITHUB_RUN_ID =~ ^[1-9][0-9]+$ && $GITHUB_RUN_ATTEMPT =~ ^[1-9][0-9]{0,3}$ ]]
+          release_suffix=$(printf '%s%04d' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT")
+          grep -Fxq pkgrel=1 packaging/PKGBUILD
+          sed -i "s/^pkgrel=1$/pkgrel=1.$release_suffix/" packaging/PKGBUILD
           runuser -u builder -- bash packaging/build.sh arch
-          test "$(pacman -Qp dist/*.pkg.tar.zst)" = "limine-editor $VERSION-1"
+          test "$(pacman -Qp dist/*.pkg.tar.zst)" = "limine-editor $VERSION-1.$release_suffix"
       - uses: actions/checkout@v6
         with:
           repository: julioayusoalende-hue/AyusOS-Linux
           ref: dadaf7f6b1f673374941379d9fd31d4608011e0f
           path: source
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          path: policy
           persist-credentials: false
       - uses: actions/checkout@v6
         with:
@@ -92,7 +100,7 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          bash source/branding/packages/sign.sh candidate publisher/x86_64 source/branding/packages/ayusos.asc
+          bash policy/scripts/sign-protected.sh candidate publisher/x86_64 source/branding/packages/ayusos.asc
           sed -i -E "s/^limine-editor v[0-9]+\.[0-9]+\.[0-9]+$/limine-editor v$VERSION/" publisher/x86_64/input.lock
           git config --global --add safe.directory "$GITHUB_WORKSPACE/publisher"
           git -C publisher config user.name 'github-actions[bot]'
