@@ -10,7 +10,7 @@ Prueba AyusOS desde un USB e instálalo con Calamares. El Centro de control reú
 
 **[📚 Wiki oficial y guía de usuario](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki)** · [Guía de esta edición](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Rolling)
 
-[Instalación](#probar-e-instalar) · [Novedades](#novedades-por-pacman) · [Fondos](#galería-de-fondos) · [Soporte](#código-y-soporte)
+[Instalación](#probar-e-instalar) · [Novedades](#novedades-por-pacman) · [Fondos](#galería-de-fondos) · [Soporte](#código-y-soporte) · [En desarrollo](#en-desarrollo-ayusos-software)
 
 | Cumbre de Jade · Amanecer | Cumbre de Jade · Noche |
 | --- | --- |
@@ -48,6 +48,20 @@ sha256sum -c ayusos-rolling-2.0-x86_64.iso.sha256
 **La ISO estable sigue siendo la 2.0.** Las novedades posteriores, entre ellas AyusOS Doctor y Cumbre de Jade, llegan al actualizar el sistema instalado. Si ya tienes el repositorio firmado `[ayusos]` y `ayusos-apps`, abre **AyusOS Update** o ejecuta `sudo pacman -Syu`. Si vienes de la primera 1.5 sin el repositorio, [recupéralo sin reinstalar](#actualizar-limine-editor).
 
 Abre **AyusOS Herramientas → AyusOS Control Center**. Pulsa **Ctrl+F** para buscar entre doce accesos o **Ctrl+D** para abrir Doctor.
+
+### En desarrollo: AyusOS Software
+
+> **Próxima mejora · En desarrollo, aún no disponible en estable**
+
+Estamos desarrollando una nueva experiencia de actualización integrada directamente en **AyusOS Software**, inspirada en la sencillez de Pamac. El objetivo es que cualquier usuario pueda ver las actualizaciones de los repositorios del sistema, AUR y Flatpak en una única pantalla, pulsar **Actualizar todo** y aceptar las actualizaciones propuestas.
+
+- Comprobaciones de seguridad y mantenimiento en segundo plano, sin necesidad de conocer Pacman ni revisar configuraciones técnicas rutinarias.
+- Avisos sencillos cuando una decisión sea realmente necesaria, conservando las protecciones del sistema, las instantáneas de recuperación cuando estén configuradas y las opciones de reinicio.
+- Fork propio de CachyOS Package Installer, con versiones y código mantenidos por AyusOS. Las mejoras de origen se estudiarán y probarán antes de incorporarlas.
+
+AyusOS Update seguirá disponible hasta que la nueva integración gráfica se haya validado. No es necesario reinstalar ni cambiar la configuración actual del equipo.
+
+[Seguir el desarrollo de AyusOS Software](https://github.com/julioayusoalende-hue/AyusOS-Software/tree/ayusos-development) · [Guía de AyusOS Rolling](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Rolling)
 
 ### AyusOS Doctor y actualizaciones
 
