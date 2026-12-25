@@ -1,14 +1,14 @@
-name: Publisher full build lab
+name: Combined reliability candidate lab
 
 on:
   push:
-    branches: [ci/ayusos-publisher-immutability-v2]
+    branches: [ci/ayusos-reliability-combined]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ayusos-publisher-immutability-lab
+  group: ayusos-reliability-combined-lab
   cancel-in-progress: false
 
 jobs:
@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: julioayusoalende-hue/AyusOS-Linux
-          ref: 757fa6847a8ccba48467fb9459c6ea95b3c0f5f1
+          ref: a6930227824adbe62e987452a10f3b6b26b524f2
           path: source
           persist-credentials: false
 
@@ -149,6 +149,12 @@ jobs:
           cmp source/branding/packages/04-ayusos-snapper.hook /usr/share/libalpm/hooks/04-ayusos-snapper.hook
           python3 source/tests/check-labels.py
           pacman -Qkk ayusos-apps
+          # Verify the exact UX helper and hook from the combined source in the installed package.
+          cmp source/branding/packages/resolve-config.py /usr/lib/ayusos/resolve-config.py
+          cmp source/branding/packages/zz-ayusos-safe-revisions.hook /usr/share/libalpm/hooks/zz-ayusos-safe-revisions.hook
+          test -x /usr/lib/ayusos/resolve-config.py
+          python3 source/branding/packages/test_resolve_config.py
+          echo COMBINED_INSTALLED_GUIDED_HELPER_PASS
           test "$(pacman -Qoq /usr/bin/cachyos-hello /usr/bin/cachyos-pi /usr/lib/arch-update/arch-update-tray \
               /usr/bin/cachyos-kernel-manager /usr/bin/scx-manager | sort -u)" = ayusos-apps
           grep -Fx 'PRETTY_NAME="AyusOS Rolling Release"' /etc/os-release
