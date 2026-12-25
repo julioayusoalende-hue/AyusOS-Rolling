@@ -1,0 +1,58 @@
+name: Publisher immutability lab
+on:
+  push:
+    branches: [ci/ayusos-publisher-immutability]
+permissions:
+  contents: read
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: pacman -Syu --noconfirm --needed gnupg git python
+      - run: bash scripts/test-publisher-immutability.sh
+      - name: Validate release allocation and workflows
+        run: |
+          bash -n scripts/{verify-repo-inputs,sign-protected,fetch-upgrade-fixtures,test-publisher-immutability}.sh
+          test "$(vercmp 0.1.12-1.516794617740001 0.1.12-1)" = 1
+          test "$(vercmp 1.0.0-7.516794617740001 1.0.0-7)" = 1
+  historical:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: julioayusoalende-hue/AyusOS-Linux
+          ref: 757fa6847a8ccba48467fb9459c6ea95b3c0f5f1
+          path: source
+          persist-credentials: false
+      - run: pacman -Syu --noconfirm --needed git gnupg python
+      - name: Force HTTP 503 branch once, fetch exact immutable Git object
+        shell: bash
+        run: |
+          bash -n source/branding/packages/build.sh
+          mkdir -p /tmp/fixture-bin
+          cat >/tmp/fixture-bin/curl <<'SH'
+          #!/bin/bash
+          case "$*" in *ayusos-branding-2026.12.18.57-1-x86_64.pkg.tar.zst*)
+              echo 'Injected HTTP 503 for isolated test only' >&2; exit 22;;
+          esac
+          exec /usr/bin/curl "$@"
+          SH
+          chmod +x /tmp/fixture-bin/curl
+          PATH=/tmp/fixture-bin:$PATH bash scripts/fetch-upgrade-fixtures.sh /tmp/historical source/branding/packages/ayusos.asc
+          # Actual signed stable package as the upgrade-test candidate, not re-signing anything.
+          h=https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/pacman-repo/x86_64
+          n=ayusos-branding-2026.12.24.93-1-x86_64.pkg.tar.zst
+          curl --retry 4 -fsSL "$h/$n" -o "/tmp/$n"
+          curl --retry 4 -fsSL "$h/$n.sig" -o "/tmp/$n.sig"
+          gpg --batch --dearmor <$GITHUB_WORKSPACE/source/branding/packages/ayusos.asc >/tmp/key.gpg
+          gpgv --keyring /tmp/key.gpg "/tmp/$n.sig" "/tmp/$n"
+          bash source/tests/upgrade.sh "/tmp/$n" /tmp/historical
+          echo HISTORICAL_REAL_PACMAN_UPGRADE_PASS
