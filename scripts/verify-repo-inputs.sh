@@ -23,6 +23,7 @@ if [[ -d $published ]]; then
     # This project has an existing signed index. A missing index is not
     # permission to bootstrap a fresh repository.
     verify "$published/ayusos.db" || die 'previous index missing or invalid'
+    verify "$published/ayusos.files" || die 'previous files index missing or invalid'
     python3 - "$published/ayusos.db" > "$tmp/prior.tsv" <<'PY'
 import re,sys,tarfile
 with tarfile.open(sys.argv[1],'r:*') as archive:

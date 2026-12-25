@@ -56,6 +56,13 @@ test "$(vercmp 1.0-7.516794617740002 1.0-7.516794617740001)" = 1
 test "$(vercmp 1.0-7.516794617740001 1.0-7)" = 1
 run_gate
 echo SAME_BYTES_PASS
+mv old/ayusos.files.sig files-signature
+reject
+cp files-signature old/ayusos.files.sig
+printf garbage > old/ayusos.files.sig
+reject
+mv files-signature old/ayusos.files.sig
+echo FILES_INDEX_SIGNATURE_BLOCKED
 archive=limine-editor-1.0-1-any.pkg.tar.zst
 mkpkg candidate limine-editor 1.0-1 changed
 reject
