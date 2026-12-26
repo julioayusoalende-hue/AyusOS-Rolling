@@ -1,0 +1,17 @@
+5977fa3a26f925934825c30a5ad8dc99d75a69e1
+limine-snapper-sync 9a0b8edbb6b32205e6055833c71669f4e702b7e6
+bienvenida|cachyos-hello|0.28.2-1|https://github.com/CachyOS/cachyos-welcome.git|c8f5ba4d09c5f0e3dff5b4bdca5ba197c554c7c0
+software|cachyos-packageinstaller|2.1.0-1|https://github.com/julioayusoalende-hue/AyusOS-Software.git|31b0c5b9c97b4e965173a74d8916ceeca5fcea8c
+planificador|scx-manager|1.17.1-1|https://github.com/CachyOS/scx-manager.git|67cecd9ae91b1d02dc1426349ffe9f43774494e6
+kernel|cachyos-kernel-manager|1.19.0-1|https://github.com/CachyOS/kernel-manager.git|6b4a373e6a4e7295a0803034e597c4f2a055a411
+cachyos-hooks 2026.12.25-1
+limine-editor v0.1.12
+pacman 7.1.0.r9.g54d9411-6
+glibc 2.44+r95+ga19add984c22-1
+glib2 2.90.3-1
+qt6-base 6.12.1-2
+qt6-declarative 6.12.1-1
+appstream-qt 1.2.4-1
+flatpak 1:1.18.6-1
+rust 1:1.101.0-1
+gtk3 3.24.52
