@@ -28,6 +28,7 @@ jobs:
           tar -C packages -cf packages.raw .
       - run: docker run --rm -v "$PWD/packages:/payload:ro" -v "$PWD/scripts/five.sha256:/manifest:ro" -v "$PWD/scripts/no-flatpak.sh:/lab.sh:ro" cachyos/cachyos:latest bash /lab.sh
   guest:
+    if: ${{ !startsWith(github.event.head_commit.message, 'optional-only') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:

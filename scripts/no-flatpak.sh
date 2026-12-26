@@ -33,7 +33,7 @@ cachyos-pi --updates >client.log 2>&1 &
 pid=$!
 trap "tail -25 client.log" EXIT
 for i in {1..35}; do
- if xdotool search --onlyvisible --pid "$pid" getwindowname | grep -i AyusOS; then sleep 4; kill -0 "$pid"; echo NO_FLATPAK_GUI_PASS; exit 0; fi
+ if xdotool search --onlyvisible --all --pid "$pid" --name "^AyusOS Software$" getwindowname | grep -i AyusOS; then sleep 4; kill -0 "$pid"; echo NO_FLATPAK_GUI_PASS; exit 0; fi
  sleep 1
 done
 exit 1'
