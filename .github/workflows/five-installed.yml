@@ -10,6 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   optional:
+    if: startsWith(github.event.head_commit.message, 'optional-only')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4

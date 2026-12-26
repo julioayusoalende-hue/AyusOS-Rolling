@@ -40,7 +40,7 @@ cp /tmp/original.conf /etc/pacman.conf
 cat >>/etc/pacman.conf <<'CONF'
 [ayusos]
 SigLevel = PackageRequired DatabaseRequired TrustedOnly
-Server = https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/pacman-repo/$arch
+Server = https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/910ca02ade84789579da90ae65d36c302a6de2f4/$arch
 CONF
 parted -s /dev/vda mklabel gpt mkpart ESP fat32 1MiB 1025MiB set 1 esp on mkpart root 1025MiB 100%
 udevadm settle
@@ -64,7 +64,7 @@ mkdir "$root/boot"
 mount "${loop}1" "$root/boot"
 echo PACSTRAP_START
 pacstrap -C /etc/pacman.conf "$root" base base-devel linux mkinitcpio btrfs-progs e2fsprogs sudo snapper snap-pac \
-    ayusos-branding ayusos-control-center ayusos-apps limine-editor limine-snapper-sync cachyos-keyring "$loader" \
+    ayusos-branding ayusos-control-center ayusos-apps limine-editor ayusos/limine-snapper-sync cachyos-keyring "$loader" \
     ydotool polkit-kde-agent python-gobject at-spi2-core cups plasma-desktop plasma-workspace kwin mesa xorg-xwayland archlinux-contrib git paru ostree xdotool imagemagick tesseract tesseract-data-eng polkit-gnome qt6-base qt6-declarative qt6-svg appstream-qt flatpak pacman-contrib xorg-server-xvfb xorg-xauth ttf-dejavu
 # The builder has no udev database for loop partitions. Read the on-disk
 # UUIDs directly and never copy host device names into an installed guest.

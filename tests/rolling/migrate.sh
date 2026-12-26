@@ -9,8 +9,9 @@ grep -Fx 'ayusos-apps 2026.12.25.95-1.517604663610001' /root/stable
 grep -Fx 'ayusos-control-center 1.0.0-7.517604663610001' /root/stable
 test "$(grep -c '517604663610001$' /root/stable)" = 5
 test -f /etc/snapper/configs/root || snapper -c root create-config /
-snapper create --print-number --description stable >/boot/stable-id
 as_user() { runuser -u tester -- env HOME=/home/tester "$@"; }
+as_user bash -ec 'cd "$HOME"; mkdir -p .config/arch-update Documents .local/state/arch-update; printf "%s\n" NoAUR NoNotification "UpdateCheckTimeout = 120" > .config/arch-update/arch-update.conf; echo saved > Documents/user-file; echo before > .local/state/arch-update/historial; sha256sum Documents/user-file .config/arch-update/arch-update.conf .local/state/arch-update/historial > original'
+snapper create --print-number --description stable >/boot/stable-id
 mkdir -m755 /migration
 cd /migration
 mkdir incoming
@@ -54,8 +55,7 @@ if publish duplicate other; then exit 1; else test "$?" = 12; fi
 test "$(readlink current)" = release
 (cd current && sha256sum -c SHA256SUMS)
 echo IMMUTABLE_SIGNED_SWITCH_PASS
-sed -i '/^Include = \/etc\/pacman.d\/ayusos.conf/i[migration]\nSigLevel = PackageRequired DatabaseRequired TrustedOnly\nServer = file:///migration/current\n' /etc/pacman.conf
-as_user bash -ec 'cd "$HOME"; mkdir -p .config/arch-update Documents .local/state/arch-update; printf "%s\n" NoAUR NoNotification "UpdateCheckTimeout = 120" > .config/arch-update/arch-update.conf; echo saved > Documents/user-file; echo before > .local/state/arch-update/historial; sha256sum Documents/user-file .config/arch-update/arch-update.conf .local/state/arch-update/historial > original'
+sed -i '/^\[cachyos\]$/i[migration]\nSigLevel = PackageRequired DatabaseRequired TrustedOnly\nServer = file:///migration/current\n' /etc/pacman.conf
 pacman -Syu --noconfirm
 for f in current/*.pkg.tar.zst; do
     test "$(pacman -Qp "$f")" = "$(pacman -Q "$(pacman -Qpq "$f")")"

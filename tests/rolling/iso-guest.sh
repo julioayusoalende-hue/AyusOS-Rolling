@@ -12,6 +12,7 @@ if test -f /boot/restored; then
     sha256sum -c /root/previous-software
     pacman -Q ayusos-apps ayusos-control-center ayusos-branding limine-editor limine-snapper-sync | diff - /root/stable
     pacman -Dk
+    user bash -ec 'cd "$HOME"; sha256sum -c original'
     echo ROLLBACK_PASS
     echo BOOT_COMPLETE_3
     exit 0
