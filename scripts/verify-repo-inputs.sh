@@ -13,7 +13,7 @@ chmod 700 "$tmp"
 gpg --batch --import "$key" >/dev/null 2>&1
 verify() {
     local file=$1 status
-    [[ -f $file && ! -L $file && -f $file.sig && ! -L $file.sig ]]
+    [[ -f $file && ! -L $file && -f $file.sig && ! -L $file.sig ]] || return 1
     status=$(gpg --batch --status-fd 1 --verify "$file.sig" "$file" 2>/dev/null) || return 1
     grep -Eq "^\\[GNUPG:\\] VALIDSIG .* $fingerprint$" <<<"$status"
 }
@@ -58,12 +58,13 @@ for name in ayusos-apps ayusos-branding limine-editor limine-snapper-sync ayusos
     archive=${matches[0]}
     read -r pkg version <<<"$(pacman -Qp "$archive")"
     [[ $pkg == "$name" && -n $version ]] || die "unexpected candidate metadata: $archive"
-    [[ $(vercmp "$version" "${previous_version[$name]}") -ge 0 ]] || die "downgrade: $name $version"
+    order=$(vercmp "$version" "${previous_version[$name]}") || die "version comparison failed"
+    [[ $order == 0 || $order == 1 ]] || die "downgrade: $name $version"
     filename=${archive##*/}
     arch=$(bsdtar -xOf "$archive" .PKGINFO | sed -n 's/^arch = //p')
     [[ $arch == any || $arch == x86_64 ]] || die "unexpected candidate arch: $arch"
     [[ $filename == "$name-${version#*:}-$arch.pkg.tar.zst" ]] || die "candidate filename does not match package metadata"
-    if [[ $(vercmp "$version" "${previous_version[$name]}") == 0 ]]; then
+    if [[ $order == 0 ]]; then
         [[ $filename == "${previous_filename[$name]}" ]] || die "changed filename at same version: $name"
     fi
     if [[ -e "$published/$filename" || -L "$published/$filename" || -e "$published/$filename.sig" || -L "$published/$filename.sig" ]]; then

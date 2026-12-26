@@ -1,0 +1,108 @@
+name: Publicación única de los cinco paquetes en testing
+on:
+  push:
+    branches: [ci/promote-testing-51952662044]
+permissions:
+  contents: read
+  actions: read
+concurrency: publish-ayusos-testing
+jobs:
+  testing:
+    if: github.repository == 'julioayusoalende-hue/AyusOS-Rolling'
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    permissions:
+      actions: read
+      contents: write
+    env:
+      stable: 910ca02ade84789579da90ae65d36c302a6de2f4
+      fingerprint: 6CE1E4751A400903E43BE89C57F5D9D9BB75A13D
+      pub: source/branding/packages/ayusos.asc
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: pacman -Syu --needed --noconfirm git gnupg python
+      - uses: actions/checkout@v6
+        with:
+          path: policy
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: julioayusoalende-hue/AyusOS-Linux
+          ref: 5977fa3a26f925934825c30a5ad8dc99d75a69e1
+          path: source
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 51952662044
+          artifact-ids: 17913617739
+          merge-multiple: true
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verificar candidatos y la historia firmada antes de la firma
+        run: |
+          (cd candidate && sha256sum -c ../policy/scripts/five.sha256)
+          test "$(find candidate -type f | wc -l)" = 7
+          test -z "$(find candidate -type l)"
+          git init -q prior
+          git -C prior remote add origin https://github.com/julioayusoalende-hue/AyusOS-Rolling.git
+          git -C prior config remote.origin.promisor true
+          git -C prior config remote.origin.partialclonefilter blob:none
+          git -C prior fetch --depth=1 --filter=blob:none origin refs/heads/pacman-repo
+          test "$(git -C prior rev-parse FETCH_HEAD)" = "$stable"
+          test -z "$(git -C prior ls-remote origin refs/heads/pacman-testing)"
+          mkdir signed
+          fetch() { git -C prior show "$stable:x86_64/$1" >"signed/$1"; }
+          gpg --dearmor <"$pub" >public.gpg
+          for f in ayusos.db ayusos.files; do
+            fetch "$f"
+            fetch "$f.sig"
+            gpgv --keyring "$PWD/public.gpg" "signed/$f.sig" "signed/$f"
+          done
+          for f in $(bsdtar -xOf signed/ayusos.db '*/desc' | awk '/^%FILENAME%$/{getline;print}'); do
+            [[ $f =~ ^[A-Za-z0-9._+-]+\.pkg\.tar\.zst$ ]]
+            fetch "$f"
+            fetch "$f.sig"
+          done
+          bash policy/scripts/verify-repo-inputs.sh candidate signed "$pub" "$fingerprint"
+          git -C prior ls-tree -r --name-only "$stable" >paths
+          for f in candidate/*.pkg.tar.zst; do
+            if grep -Fx -e "x86_64/${f##*/}" -e "x86_64/${f##*/}.sig" paths; then exit 1; fi
+            read -r n v < <(pacman -Qp "$f")
+            read -r old prev < <(pacman -Qp signed/"$n"-*.pkg.tar.zst)
+            test "$old" = "$n"
+            test "$(vercmp "$v" "$prev")" = 1
+            echo "$n $prev -> $v"
+          done
+      - name: Firma oficial en directorio temporal
+        env:
+          AYUSOS_SIGNING_SUBKEY: ${{ secrets.AYUSOS_SIGNING_SUBKEY }}
+          AYUSOS_SIGNING_PASSPHRASE: ${{ secrets.AYUSOS_SIGNING_PASSPHRASE }}
+        run: bash policy/scripts/sign-protected.sh candidate signed "$pub"
+      - name: Validar el índice y aislar únicamente los cinco archivos firmados
+        run: |
+          bash policy/scripts/verify-repo-inputs.sh candidate signed "$pub" "$fingerprint"
+          mkdir -p output/x86_64
+          for f in candidate/*.pkg.tar.zst; do
+            cp "signed/${f##*/}"{,.sig} output/x86_64/
+          done
+          for f in db files db.sig files.sig; do
+            cp "signed/ayusos.$f" "output/x86_64/ayusos-testing.$f"
+          done
+          cp candidate/input.lock policy/scripts/five.sha256 output/x86_64/
+          (cd output/x86_64 && sha256sum -c five.sha256 && sha256sum ayusos-testing.*)
+      - uses: actions/checkout@v6
+        with:
+          path: publisher
+      - name: Crear únicamente pacman-testing sin sobrescribir
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/publisher"
+          cd publisher
+          git switch --orphan pacman-testing
+          cp -r ../output/x86_64 .
+          git add -- x86_64
+          test "$(git ls-files | wc -l)" = 16
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Testing optativo de AyusOS Software · 51952662044'
+          test "$(git ls-remote origin refs/heads/pacman-repo | cut -f1)" = "$stable"
+          git push origin HEAD:refs/heads/pacman-testing
