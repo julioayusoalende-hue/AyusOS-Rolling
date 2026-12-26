@@ -4,9 +4,6 @@ on:
   schedule:
     - cron: '17 */3 * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/pacman.yml']
 
 permissions:
   contents: read
@@ -30,7 +27,10 @@ jobs:
           pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
           pacman-key --lsign-key F3B607488DB35A47
           sed -i '/^\[core\]$/i[cachyos]\nServer = https://mirror.cachyos.org/repo/$arch/$repo\n' /etc/pacman.conf
-          pacman -Syu --noconfirm --needed git rust meson clang gtk3 fastfetch cmake ninja qt6-declarative qt6-tools appstream-qt vulkan-headers imagemagick polkit-qt6 ttf-dejavu kiconthemes patchelf python-pyqt5 gradle jdk-openjdk qt6-svg kirigami breeze-icons desktop-file-utils pacman-contrib
+          if ! grep -Fxq '[multilib]' /etc/pacman.conf; then
+              printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
+          fi
+          pacman -Syu --noconfirm --needed git rust meson clang gtk3 fastfetch cmake ninja qt6-declarative qt6-tools flatpak appstream-qt vulkan-headers gnupg imagemagick polkit-qt6 ttf-dejavu kiconthemes patchelf python-pyqt5 gradle jdk-openjdk qt6-svg kirigami breeze-icons desktop-file-utils pacman-contrib
 
       - uses: actions/checkout@v6
         with:
@@ -64,7 +64,7 @@ jobs:
               cat upstream.tsv
               pacman -Spdd --print-format "%n %v" cachyos/cachyos-hooks
               printf 'limine-editor %s\n' "$limine_tag"
-              pacman -Q pacman glibc glib2 qt6-base qt6-declarative appstream-qt rust
+              pacman -Q pacman glibc glib2 qt6-base qt6-declarative appstream-qt flatpak rust
               printf 'gtk3 %s\n' "$(pkg-config --modversion gtk+-3.0)"
           } > candidate/input.lock
           previous='https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/pacman-repo/x86_64/input.lock'
@@ -85,12 +85,17 @@ jobs:
           release_suffix=$(printf '%s%04d' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT")
           grep -Fq AYUSOS_RELEASE_SUFFIX source/branding/packages/build.sh
           manifest="$GITHUB_WORKSPACE/upstream.tsv"
-          mapfile -t upstream_packages < <(awk -F'|' '{ print "cachyos/" $2 }' "$manifest")
+          mapfile -t upstream_packages < <(awk -F'|' '$1 != "software" { print "cachyos/" $2 }' "$manifest")
           pacman -Swdd --noconfirm "${upstream_packages[@]}" cachyos/cachyos-hooks
           runuser -u builder -- git -C /tmp/ayusos-debian init -q
           runuser -u builder -- git -C /tmp/ayusos-debian fetch --quiet --depth 1 \
               https://github.com/julioayusoalende-hue/AyusOS-Linux.git 94bec80306cbecdc314402a42f0ffea12a572806
+          bash source/tests/software-contract.sh
+          bash source/tests/center-sources.sh
           runuser -u builder -- env AYUSOS_UPSTREAM_MANIFEST="$manifest" bash source/branding/apps/build.sh /tmp/ayusos-apps
+          while IFS='|' read -r name package version url commit; do
+              test "$(runuser -u builder -- git -C "/tmp/ayusos-apps/$name" rev-parse HEAD)" = "$commit"
+          done < upstream.tsv
           runuser -u builder -- env AYUSOS_UPSTREAM_MANIFEST="$manifest" \
               AYUSOS_PACKAGE_VERSION="$(date -u +%Y.%m.%d).${GITHUB_RUN_NUMBER}" \
               AYUSOS_RELEASE_SUFFIX="$release_suffix" \
@@ -123,10 +128,27 @@ jobs:
           localrepo=$(mktemp -d)
           chmod 755 "$localrepo"
           cp candidate/*.pkg.tar.zst "$localrepo/"
-          repo-add "$localrepo/ayusos.db.tar.gz" "$localrepo/"*.pkg.tar.zst
-          # Only local, pre-signing artifacts in this disposable container.
-          sed '/^\[cachyos\]$/i[ayusos]\nSigLevel = Optional\nServer = file://'"$localrepo"'\n' /etc/pacman.conf > "$localrepo/test.conf"
-          pacman --config "$localrepo/test.conf" -Syu --noconfirm
+          # Test with a disposable signing key, never with the publishing key.
+          export GNUPGHOME
+          GNUPGHOME=$(mktemp -d)
+          chmod 700 "$GNUPGHOME"
+          gpg --batch --pinentry-mode loopback --passphrase '' --quick-gen-key 'AyusOS CI <ci@example.invalid>' ed25519 sign 1d
+          key=$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1=="fpr"{print $10}')
+          gpg --export "$key" > "$localrepo/test.gpg"
+          (
+              cd "$localrepo"
+              for pkg in *.pkg.tar.zst; do gpg --batch -u "$key" --detach-sign "$pkg"; done
+              repo-add ayusos.db.tar.gz *.pkg.tar.zst
+              for f in ayusos.db ayusos.files; do cp -L "$f" "$f.new"; mv -T "$f.new" "$f"; gpg --batch -u "$key" --detach-sign "$f"; done
+          )
+          rm -rf -- "$GNUPGHOME"
+          unset GNUPGHOME
+          pacman-key --add "$localrepo/test.gpg"
+          pacman-key --lsign-key "$key"
+          sed '/^\[cachyos\]$/i[ayusos]\nSigLevel = PackageRequired DatabaseRequired TrustedOnly\nServer = file://'"$localrepo"'\n' /etc/pacman.conf > "$localrepo/test.conf"
+          pacman --config "$localrepo/test.conf" -Syu --noconfirm ayusos/ayusos-apps ayusos/ayusos-branding ayusos/ayusos-control-center ayusos/limine-editor ayusos/limine-snapper-sync
+          pacman -Dk
+          for pkg in candidate/*.pkg.tar.zst; do test "$(pacman -Qp "$pkg")" = "$(pacman -Q "$(pacman -Qpq "$pkg")")"; done
           pacman -Q ayusos-apps ayusos-branding ayusos-control-center
           pacman -Qkk ayusos-control-center
           QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software timeout 20 ayusos-control-center --self-test
@@ -138,9 +160,25 @@ jobs:
           cmp source/branding/packages/config.ghostty /etc/skel/.config/ghostty/config.ghostty
           test -x /usr/lib/ayusos/migrate-user
           test -s /etc/xdg/autostart/ayusos-migrate.desktop
-          pacman -U --needed --noconfirm candidate/*.pkg.tar.zst
           bash source/tests/check-update.sh
-          bash source/tests/check-tray.sh
+          test -x /usr/lib/ayusos/software-check.py
+          test ! -e /usr/share/arch-update/lib/check_updates.sh
+          test "$(readlink -f /usr/lib/arch-update/arch-update-tray)" = /usr/bin/ayusos-software-tray
+          grep -Fxq 'Exec=/usr/bin/cachyos-pi --updates' /usr/share/applications/arch-update.desktop
+          grep -Fxq 'ExecStart=/usr/lib/ayusos/software-schedule automatic' /usr/lib/systemd/user/arch-update.service
+          grep -Fxq 'ExecStart=/usr/lib/ayusos/software-schedule missed' /usr/lib/systemd/user/ayusos-software-resume.service
+          test "$(readlink /usr/lib/systemd/user/ayusos-software-check.timer)" = arch-update.timer
+          test -x /usr/lib/ayusos/software-schedule
+          test -x /usr/lib/ayusos/software-restart
+          test -f /usr/lib/systemd/user/ayusos-migration.service
+          test -f /usr/share/libalpm/hooks/00-ayusos-software.hook
+          grep -Fxq 'NoDisplay=true' /usr/share/applications/arch-update.desktop
+          grep -Fxq 'NoDisplay=true' /usr/share/applications/arch-update-tray.desktop
+          grep -Fxq 'Unit=ayusos-software-check.service' /usr/lib/systemd/user/arch-update.timer
+          for binary in /usr/bin/ayusos-software-plan /usr/bin/ayusos-flatpak-plan /usr/bin/ayusos-software-tray /usr/lib/ayusos/software-commit; do
+              linked=$(ldd "$binary")
+              if grep -F 'not found' <<< "$linked"; then exit 1; fi
+          done
           bash controls/scripts/test-doctor.sh
           # Validate deployed files after pacman's profile hook, before signing.
           bash source/tests/themes.sh /
@@ -206,7 +244,7 @@ jobs:
 
   sign-and-publish:
     needs: build
-    if: needs.build.outputs.publish == 'true'
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.publish == 'true'
     runs-on: ubuntu-latest
     container: archlinux:base-devel
     permissions:
