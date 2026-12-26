@@ -18,9 +18,9 @@ def press(node):
     action=node.get_action_iface()
     if action:
         for i in range(action.get_n_actions()):
-            kind=action.get_action_name(i).lower()
-            if kind in ("press","click","activate","select"):
-                return action.do_action(i)
+            kind="".join(ch for ch in action.get_action_name(i).lower() if ch.isalnum())
+            if kind in ("press","click","activate","select","showmenu","expand","open","toggle") and action.do_action(i):
+                return True
     return False
 
 mode=sys.argv[1]
@@ -68,13 +68,36 @@ for attempt in range(40):
             # a scrollable sidebar clips it; explicit user-facing action remains
             # the real UI signal, not a backend invocation. Do not select hidden
             # ordinary controls.
-            if not node.get_state_set().contains(Atspi.StateType.SHOWING) and not (mode=="Settings" and label in ("Settings","Ajustes","Configuración") and node.get_role()==Atspi.Role.PAGE_TAB):
+            if not node.get_state_set().contains(Atspi.StateType.SHOWING) and not ((mode=="Settings" and label in ("Settings","Ajustes","Configuración") and node.get_role()==Atspi.Role.PAGE_TAB) or (mode=="Frecuencia" and label=="Frecuencia de búsqueda" and node.get_role()==Atspi.Role.COMBO_BOX)):
                 continue
             if mode=="wait" and sys.argv[2] in label:
                 print("RESULT",label,flush=True)
                 sys.exit(0)
-            if (label.startswith(mode) or (mode=='Settings' and label in ['Ajustes','Configuración'])) and node.get_state_set().contains(Atspi.StateType.ENABLED) and press(node):
+            if not (label.startswith(mode) or (mode=="Settings" and label in ("Ajustes","Configuración"))):
+                continue
+            if not node.get_state_set().contains(Atspi.StateType.ENABLED):
+                continue
+            action=node.get_action_iface()
+            print("MATCH",label,node.get_role_name(),
+                  [action.get_action_name(i) for i in range(action.get_n_actions())] if action else [],flush=True)
+            if press(node):
                 print("ACTION",label,flush=True)
                 sys.exit(0)
+            # Qt Quick ComboBox may expose focus but no AT-SPI press action.
+            # Activate its actual keyboard UI, not the backend or config.
+            if mode=="Frecuencia" and node.get_role()==Atspi.Role.COMBO_BOX:
+                component=node.get_component_iface()
+                focused=bool(component and component.grab_focus())
+                if not focused and action:
+                    for i in range(action.get_n_actions()):
+                        kind="".join(ch for ch in action.get_action_name(i).lower() if ch.isalnum())
+                        if kind in ("focus","setfocus") and action.do_action(i):
+                            focused=True
+                            break
+                if focused:
+                    time.sleep(.2)
+                    subprocess.run(["ydotool","key","57:1","57:0"],check=True)
+                    print("ACTION_KEYBOARD_COMBO",label,flush=True)
+                    sys.exit(0)
     time.sleep(1)
 raise SystemExit("Missing control "+mode)
