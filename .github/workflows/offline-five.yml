@@ -4,6 +4,7 @@ on:
     branches: [ci/software-testing-31b0c5b]
 permissions:
   contents: read
+  actions: read
 concurrency: software-five-lab
 jobs:
   build:
@@ -24,7 +25,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: julioayusoalende-hue/AyusOS-Linux
-          ref: b1de01f9eb72a9f05a6e7563fc1dd430b80b7ff0
+          ref: 5977fa3a26f925934825c30a5ad8dc99d75a69e1
           path: source
           persist-credentials: false
 
@@ -51,7 +52,12 @@ jobs:
               pacman -Q pacman glibc glib2 qt6-base qt6-declarative appstream-qt flatpak rust
               printf 'gtk3 %s\n' "$(pkg-config --modversion gtk+-3.0)"
           } > candidate/input.lock
-      - name: Compilar los cambios de AyusOS y generar los paquetes
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51950626329
+          name: compiled-apps
+      - name: Recuperar binarios de la compilación verificada
         shell: bash
         run: |
           useradd --create-home builder
@@ -66,13 +72,10 @@ jobs:
           runuser -u builder -- git -C /tmp/ayusos-debian init -q
           runuser -u builder -- git -C /tmp/ayusos-debian fetch --quiet --depth 1 \
               https://github.com/julioayusoalende-hue/AyusOS-Linux.git 94bec80306cbecdc314402a42f0ffea12a572806
-          runuser -u builder -- env AYUSOS_UPSTREAM_MANIFEST="$manifest" bash source/branding/apps/build.sh /tmp/ayusos-apps
-          tar -C /tmp -cf compiled.tar ayusos-apps
-      - uses: actions/upload-artifact@v4
-        with:
-          name: compiled-apps
-          path: compiled.tar
-          retention-days: 3
+          runuser -u builder -- tar -xf compiled.tar -C /tmp
+          while IFS='|' read -r name package version url commit; do
+              test "$(runuser -u builder -- git -C "/tmp/ayusos-apps/$name" rev-parse HEAD)" = "$commit"
+          done < upstream.tsv
       - name: Construir los cinco paquetes
         shell: bash
         run: |
