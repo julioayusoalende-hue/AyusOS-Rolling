@@ -16,6 +16,9 @@ jobs:
           pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
           pacman-key --lsign-key F3B607488DB35A47
           sed -i '/^\[core\]$/i[cachyos]\nServer = https://mirror.cachyos.org/repo/$arch/$repo\n' /etc/pacman.conf
+          if ! grep -Fxq '[multilib]' /etc/pacman.conf; then
+              printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
+          fi
           pacman -Syu --noconfirm --needed git rust meson clang gtk3 fastfetch cmake ninja qt6-declarative qt6-tools flatpak appstream-qt vulkan-headers imagemagick polkit-qt6 ttf-dejavu kiconthemes patchelf python-pyqt5 gradle jdk-openjdk qt6-svg kirigami breeze-icons desktop-file-utils pacman-contrib
 
       - uses: actions/checkout@v6
@@ -64,6 +67,17 @@ jobs:
           runuser -u builder -- git -C /tmp/ayusos-debian fetch --quiet --depth 1 \
               https://github.com/julioayusoalende-hue/AyusOS-Linux.git 94bec80306cbecdc314402a42f0ffea12a572806
           runuser -u builder -- env AYUSOS_UPSTREAM_MANIFEST="$manifest" bash source/branding/apps/build.sh /tmp/ayusos-apps
+          tar -C /tmp -cf compiled.tar ayusos-apps
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compiled-apps
+          path: compiled.tar
+          retention-days: 3
+      - name: Construir los cinco paquetes
+        shell: bash
+        run: |
+          manifest="$GITHUB_WORKSPACE/upstream.tsv"
+          release_suffix=$(printf '%s%04d' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT")
           runuser -u builder -- env AYUSOS_UPSTREAM_MANIFEST="$manifest" \
               AYUSOS_PACKAGE_VERSION="$(date -u +%Y.%m.%d).${GITHUB_RUN_NUMBER}" \
               AYUSOS_RELEASE_SUFFIX="$release_suffix" \
