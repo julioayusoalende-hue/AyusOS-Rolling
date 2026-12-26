@@ -5,8 +5,12 @@ root=$(mktemp -d)
 chmod 755 "$root"
 stable=$root/stable
 mkdir "$stable" "$root/new"
-url=https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/910ca02ade84789579da90ae65d36c302a6de2f4/x86_64
-fetch() { curl -fsSL --retry 4 "$url/$1" -o "$stable/$1"; }
+git init -q "$root/git"
+git -C "$root/git" remote add origin https://github.com/julioayusoalende-hue/AyusOS-Rolling.git
+git -C "$root/git" config remote.origin.promisor true
+git -C "$root/git" config remote.origin.partialclonefilter blob:none
+git -C "$root/git" fetch --depth=1 --filter=blob:none origin 910ca02ade84789579da90ae65d36c302a6de2f4
+fetch() { git -C "$root/git" show "FETCH_HEAD:x86_64/$1" >"$stable/$1"; }
 pub=source/branding/packages/ayusos.asc
 gpg --dearmor <"$pub" >"$root/key.gpg"
 for f in ayusos.db ayusos.files; do

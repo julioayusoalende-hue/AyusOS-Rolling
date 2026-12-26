@@ -29,72 +29,12 @@ jobs:
           path: source
           persist-credentials: false
 
-      - name: Detectar cambios de aplicaciones y dependencias de AyusOS
-        id: inputs
-        shell: bash
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE/source"
-          bash source/branding/apps/resolve-upstream.sh > upstream.tsv
-          grep -Fq '|31b0c5b9c97b4e965173a74d8916ceeca5fcea8c' upstream.tsv
-          limine_tag=v0.1.12
-          snapper=9a0b8edbb6b32205e6055833c71669f4e702b7e6
-          printf 'limine_version=%s\n' "${limine_tag#v}" >> "$GITHUB_OUTPUT"
-          echo "snapper=$snapper" >> "$GITHUB_OUTPUT"
-          source_sha=$(git -C source rev-parse HEAD)
-          printf 'source_sha=%s\n' "$source_sha" >> "$GITHUB_OUTPUT"
-          mkdir candidate
-          {
-              printf '%s\n' "$source_sha"
-              echo "limine-snapper-sync $snapper"
-              cat upstream.tsv
-              pacman -Spdd --print-format "%n %v" cachyos/cachyos-hooks
-              printf 'limine-editor %s\n' "$limine_tag"
-              pacman -Q pacman glibc glib2 qt6-base qt6-declarative appstream-qt flatpak rust
-              printf 'gtk3 %s\n' "$(pkg-config --modversion gtk+-3.0)"
-          } > candidate/input.lock
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 51950626329
-          name: compiled-apps
-      - name: Recuperar binarios de la compilación verificada
-        shell: bash
-        run: |
-          useradd --create-home builder
-          chown -R builder:builder source candidate
-          install -d -o builder -g builder /tmp/ayusos-apps /tmp/ayusos-debian
-          [[ $GITHUB_RUN_ID =~ ^[1-9][0-9]+$ && $GITHUB_RUN_ATTEMPT =~ ^[1-9][0-9]{0,3}$ ]]
-          release_suffix=$(printf '%s%04d' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT")
-          grep -Fq AYUSOS_RELEASE_SUFFIX source/branding/packages/build.sh
-          manifest="$GITHUB_WORKSPACE/upstream.tsv"
-          mapfile -t upstream_packages < <(awk -F'|' '$1 != "software" { print "cachyos/" $2 }' "$manifest")
-          pacman -Swdd --noconfirm "${upstream_packages[@]}" cachyos/cachyos-hooks
-          runuser -u builder -- git -C /tmp/ayusos-debian init -q
-          runuser -u builder -- git -C /tmp/ayusos-debian fetch --quiet --depth 1 \
-              https://github.com/julioayusoalende-hue/AyusOS-Linux.git 94bec80306cbecdc314402a42f0ffea12a572806
-          runuser -u builder -- tar -xf compiled.tar -C /tmp
-          while IFS='|' read -r name package version url commit; do
-              test "$(runuser -u builder -- git -C "/tmp/ayusos-apps/$name" rev-parse HEAD)" = "$commit"
-          done < upstream.tsv
-      - name: Construir los cinco paquetes
-        shell: bash
-        run: |
-          manifest="$GITHUB_WORKSPACE/upstream.tsv"
-          release_suffix=$(printf '%s%04d' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT")
-          runuser -u builder -- env AYUSOS_UPSTREAM_MANIFEST="$manifest" \
-              AYUSOS_PACKAGE_VERSION="$(date -u +%Y.%m.%d).${GITHUB_RUN_NUMBER}" \
-              AYUSOS_RELEASE_SUFFIX="$release_suffix" \
-              SNAPPER_REVISION="${{ steps.inputs.outputs.snapper }}" \
-              LIMINE_EDITOR_VERSION="${{ steps.inputs.outputs.limine_version }}" \
-              bash -x source/branding/packages/build.sh /tmp/ayusos-apps /var/cache/pacman/pkg candidate /tmp/ayusos-debian
-
-          (cd candidate && sha256sum *.pkg.tar.zst input.lock > SHA256SUMS && cat SHA256SUMS)
-      - uses: actions/upload-artifact@v4
-        with:
-          name: offline-five-${{ github.run_id }}-${{ github.run_attempt }}
-          path: candidate/
-          retention-days: 90
-          if-no-files-found: error
+          run-id: 51952662044
+          name: offline-five-51952662044-1
+          path: candidate
       - uses: actions/checkout@v6
         with:
           path: controls
@@ -103,6 +43,8 @@ jobs:
       - name: Instalar y verificar los paquetes candidatos
         shell: bash
         run: |
+          useradd --create-home builder
+          (cd candidate && sha256sum -c ../controls/scripts/five.sha256)
           # The GitHub Actions container cannot create network namespaces for pacman hooks.
           sed -i '/^\[options\]$/a DisableSandboxNetwork' /etc/pacman.conf
           # The minimal Arch container excludes documentation. Test the full desktop payload.
