@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-[[ $GITHUB_REF == refs/heads/ci/software-testing-31b0c5b && $GITHUB_ACTIONS == true ]]
+[[ $GITHUB_REF == refs/heads/ci/dot-final-five-af18978 && $GITHUB_ACTIONS == true ]]
 root=$(mktemp -d)
 chmod 755 "$root"
 stable=$root/stable
@@ -64,7 +64,7 @@ pacman -Q "${names[@]}"
 sha256sum -c "$root/prefs"
 (cd "$stable"; sha256sum -c ../prior)
 bsdtar -xOf candidate/ayusos-apps-*.pkg.tar.zst .PKGINFO > candidate/apps.info
-grep -Fx 'depend = ayusos-control-center>=1.0.0-8' candidate/apps.info
+grep -Fx 'depend = ayusos-control-center>=1.0.0-9' candidate/apps.info
 grep -Fx 'provides = cachyos-packageinstaller=2.1.0-1' candidate/apps.info
 grep -F 'optdepend = flatpak:' candidate/apps.info
 if grep -E '^(depend|provides) = (arch-update|cachy-update|flatpak)([= >]|$)' candidate/apps.info; then exit 1; fi
