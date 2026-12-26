@@ -7,7 +7,19 @@ test -x "$lib/desktop_backup.py"
 cmp source/branding/control-center/03-ayusos-kernel.hook /usr/share/libalpm/hooks/03-ayusos-kernel.hook
 cmp source/branding/control-center/ayusos-maintenance.timer /usr/lib/systemd/system/ayusos-maintenance.timer
 cmp source/branding/control-center/ayusos-maintenance.service /usr/lib/systemd/system/ayusos-maintenance.service
-grep -Fq '/usr/lib/ayusos-control-center/doctor.py check || exit 1' /usr/bin/arch-update
+grep -Fq 'exec /usr/bin/cachyos-pi --updates' /usr/bin/arch-update
+test "$(readlink -f /usr/bin/cachy-update)" = /usr/bin/arch-update
+python3 -I - <<'CHECK'
+import runpy, subprocess
+check=runpy.run_path('/usr/lib/ayusos/software-preflight.py')['doctor_check']
+for code, expected in [(1,'failed'),(0,'clear')]:
+    calls=[]
+    def invoke(argv):
+        calls.append(argv)
+        return subprocess.CompletedProcess(argv,code,'','')
+    assert check(invoke)['state']==expected
+    assert calls==[['/usr/bin/python3','-I','/usr/lib/ayusos-control-center/doctor.py','check']]
+CHECK
 bash -n /usr/bin/arch-update
 test ! -e /etc/systemd/system/timers.target.wants/ayusos-maintenance.timer
 tmp=$(mktemp -d)
