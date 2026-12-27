@@ -53,7 +53,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -Eeuo pipefail
-          for id in 52080390579 52081001330 SIGNED_VM_RUN; do
+          for id in 52080390579 52081001330 52081779244; do
             curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/julioayusoalende-hue/AyusOS-Linux/actions/runs/$id" >"$id.json"
           done
           curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/julioayusoalende-hue/AyusOS-Linux/actions/runs/52080390579/artifacts" >artifact.json
@@ -65,7 +65,7 @@ jobs:
           jobs=json.load(open("build-jobs.json"))["jobs"]
           original=next(job for job in jobs if job["id"]==161035490191)
           assert all(any(step["name"]==name and step["conclusion"]=="success" for step in original["steps"]) for name in ("Paquete candidato y pruebas","Run actions/upload-artifact@v4"))
-          for ident,sha in ((52081001330,"df22b25b83f8c00c5f960553aec20af410aa56eb"), (int("SIGNED_VM_RUN"),"SIGNED_VM_SHA")):
+          for ident,sha in ((52081001330,"df22b25b83f8c00c5f960553aec20af410aa56eb"), (int("52081779244"),"1558eebc455c9fd59b899cae98113fa62bd3433a")):
               run=json.load(open(str(ident)+".json"))
               assert run["id"]==ident and run["head_sha"]==sha and run["status"]=="completed" and run["conclusion"]=="success"
           a=next(row for row in json.load(open("artifact.json"))["artifacts"] if row["id"]==17963714707)
