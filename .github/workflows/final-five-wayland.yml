@@ -5,7 +5,9 @@ on:
 permissions:
   contents: read
   actions: read
-concurrency: dot-final-five-wayland-4b5a98e
+concurrency:
+  group: dot-final-five-wayland-4b5a98e
+  cancel-in-progress: true
 jobs:
   guest:
     runs-on: ubuntu-24.04
