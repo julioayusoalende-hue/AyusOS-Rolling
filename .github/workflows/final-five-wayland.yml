@@ -66,6 +66,7 @@ jobs:
           mkdir lab
           cp tests/restart/*.sh tests/restart/*.py lab/
           cp -a stable-mirror lab/
+          cp linux/branding/packages/ayusos.asc lab/key.asc
           xorriso -osirrox on -indev official.iso -extract /arch/boot/x86_64/vmlinuz-linux-cachyos kernel -extract /arch/boot/x86_64/initramfs-linux-cachyos.img initramfs
           uuid=$(blkid -p -s UUID -o value official.iso)
           test -n "$uuid"

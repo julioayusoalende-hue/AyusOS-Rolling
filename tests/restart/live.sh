@@ -14,7 +14,7 @@ cd /lab
 tar xf /dev/vdc
 systemctl start NetworkManager
 for i in {1..45}; do getent hosts raw.githubusercontent.com && break; sleep 1; done
-curl -fsSL --retry 3 https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/df6f5766361cd996b71cffb9112d888bc09e4db4/branding/packages/ayusos.asc >key.asc
+test -s /lab/key.asc
 test "$(gpg --batch --with-colons --show-keys key.asc | awk -F: '$1=="fpr"&&!n++{print $10}')" = 6CE1E4751A400903E43BE89C57F5D9D9BB75A13D
 timeout -k 5 90 systemctl start pacman-init.service || { journalctl -u pacman-init.service --no-pager | tail -30; false; }
 systemctl is-active pacman-init.service

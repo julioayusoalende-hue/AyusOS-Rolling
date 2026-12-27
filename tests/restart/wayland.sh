@@ -19,6 +19,7 @@ if [[ -f /usr/share/arch-update/lib/check_updates.sh ]]; then
     ps -u "$UID" -o pid,comm,args | grep -E 'tray|arch-update' | head
     test -n "$old"
     systemctl --user is-active arch-update.timer
+    for i in {1..10}; do if /usr/lib/ayusos-control-center/doctor.py check; then break; fi; sleep 5; done
     konsole --separate -e /usr/bin/python /run/desktop/terminal95.py >center.log 2>&1
     tail -c 5400 terminal.log
     test -f terminal-done
