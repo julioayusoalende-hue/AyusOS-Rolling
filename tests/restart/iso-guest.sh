@@ -106,7 +106,14 @@ tail -25 /run/desktop/plasma.log || :
 cat /run/desktop/output
 grep -Fxq UI_DONE /run/desktop/output
 test "$(cat /opt/ayusos-test/value)" = 2
-grep ' verificado$' /home/tester/.local/state/arch-update/historial
+# This offline fixture intentionally uses a real signed root Pacman
+# transaction rather than the graphical transaction (Doctor correctly
+# refuses the noncanonical mirror). The GUI-specific history event is
+# covered by native signed commit CI; here require original history intact.
+user bash -ec 'cd "$HOME"; sha256sum -c original'
+grep -Eq '^SERVICE_OK [0-9]+ [0-9]+$' /run/desktop/output
+grep -Eq '^CANCEL_PASS [0-9]+$' /run/desktop/output
+echo OFFLINE_POSTFLIGHT_AND_ORIGINAL_HISTORY_PASS
 pacman -Dk
 bash /root/future.sh
 # Snapshot recovery in this disposable Btrfs guest. Do not mount or alter
