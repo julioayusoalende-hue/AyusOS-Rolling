@@ -1,0 +1,29 @@
+"""Drive the shipped Terminal=true entry from Konsole, never invoke Pacman ourselves."""
+import os,pexpect,sys,shlex
+from pathlib import Path
+os.chdir('/run/desktop')
+os.environ.update(LC_ALL='C.UTF-8',LANGUAGE='en',LANG='C.UTF-8')
+entry=Path('/usr/share/applications/arch-update.desktop').read_text().splitlines()
+assert 'Terminal=true' in entry and 'Exec=arch-update' in entry
+cmd=shlex.split(next(x[5:] for x in entry if x.startswith('Exec=')))
+with open('terminal.log','w',buffering=1) as log:
+    for cancel in (True,False):
+        child=pexpect.spawn(cmd[0],cmd[1:],encoding='utf-8',codec_errors='replace',timeout=130,dimensions=(40,150))
+        child.logfile_read=log
+        while True:
+            event=child.expect([r'Proceed with update\?',r'Has revisado las noticias',r'\[sudo\] password for tester:',r'Proceed with installation\?',r'Resolver archivos de configuración',r'Intro para aplazar',r'Reiniciar el equipo ahora',r'Press "enter" to quit',pexpect.EOF])
+            if event==8: break
+            if event==2:
+                assert child.waitnoecho(timeout=3)
+                child.sendline(Path('credential').read_text().strip())
+            else:
+                child.sendline(['n' if cancel else 'y','s','','y','n','','n',''][event])
+        child.close()
+        print('LEGACY_EXIT',child.exitstatus,file=log)
+        if cancel:
+            assert child.exitstatus==4 and Path('/usr/share/arch-update/lib/check_updates.sh').exists()
+            print('CANCEL_PASS',file=log)
+        else:
+            expected=5 if Path('/probe/mode').read_text().strip()=='published' else 0
+            assert child.exitstatus==expected
+Path('terminal-done').touch()

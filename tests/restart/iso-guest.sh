@@ -48,7 +48,7 @@ ydotoold --socket-path=/run/lab-input --socket-own="$(id -u tester):$(id -g test
 install -m600 -o tester /dev/null /run/desktop/credential
 openssl rand -hex 18 | tr -d "\n" >/run/desktop/credential
 { printf "tester:"; cat /run/desktop/credential; echo; } | chpasswd
-install -m755 /root/{center.py,wayland.sh} /run/desktop
+install -m755 /root/{center.py,wayland.sh,terminal95.py} /run/desktop
 mkdir -p /run/systemd/system/getty@tty1.service.d
 cat >/run/systemd/system/getty@tty1.service.d/test.conf <<'UNIT'
 [Service]
@@ -64,10 +64,33 @@ chown tester:tester /run/desktop/output
 systemctl restart getty@tty1
 tail -n +1 -F /run/desktop/output &
 if [[ ! -f /root/migration ]]; then
-    for i in {1..80}; do test ! -e /run/desktop/done && test ! -e /run/desktop/ready || break; sleep 1; done
-    test -e /run/desktop/ready
-    systemctl --user -M 1000@.host show arch-update.timer -p ActiveState -p Unit || :
-    pacman -Syu --noconfirm
+    for i in {1..350}; do
+        if [[ -f /run/desktop/done || -f /run/desktop/terminal-done ]]; then break; fi
+        sleep 1
+    done
+    tail -c 3600 /run/desktop/terminal.log || :
+    test -f /run/desktop/terminal-done
+    mode=$(cat /probe/mode)
+    state=/home/tester/.local/state/arch-update
+    cat "$state/historial"
+    grep -Fx before "$state/historial"
+    grep -F 'El proceso de actualización ha terminado sin errores.' "$state/historial"
+    grep -F CANCEL_PASS /run/desktop/terminal.log
+    sha256sum -c /root/config-before
+    if [[ $mode == published ]]; then
+        grep -F "can't open file '/usr/share/arch-update/lib/review.py'" /run/desktop/terminal.log
+        grep -F 'No se pudo revisar la configuración' "$state/historial"
+    else
+        test /usr/share/arch-update/lib/review.py -ef /usr/lib/ayusos/software-review.py
+        grep -F '/etc/pacman.conf.pacnew' "$state/pendientes.json"
+        test ! -e "$state/revision.incompleta"
+        if grep -E "can't open file|No se pudo revisar la configuración|No such file or directory" /run/desktop/terminal.log; then exit 1; fi
+        user python3 -I /usr/share/arch-update/lib/review.py "$state" --show
+        test "$(find "$state/archivo" -name 'pacman.conf.pacnew-*' | wc -l)" = 1
+        test -x /usr/lib/ayusos/resolve-config.py
+        if user python3 -I /usr/share/arch-update/lib/review.py /root/not-allowed; then exit 1; fi
+        echo REVIEW_PENDING_AND_ERRORS_PASS
+    fi
     test -e /run/ayusos-software-migrated
     test ! -e /usr/share/arch-update/lib/check_updates.sh
     test "$(readlink -f /usr/lib/arch-update/arch-update-tray)" = /usr/bin/ayusos-software-tray
@@ -79,58 +102,20 @@ if [[ ! -f /root/migration ]]; then
     systemctl --user -M 1000@.host status ayusos-migration.service --no-pager || :
     cat /proc/sys/kernel/random/boot_id >/root/migration
     touch /run/upgraded
-    for i in {1..160}; do
-        if test -e /run/desktop/done; then journalctl -b --no-pager | grep -i migration | tail; false; fi
+    for i in {1..100}; do
+        if test -e /run/desktop/deferred; then echo "LEGACY95_DONE $mode"; break; fi
+        test ! -e /run/desktop/done
         sleep 1
     done
+    test -e /run/desktop/deferred
+    if [[ $mode == published ]]; then exit 0; fi
+    sleep 60
     exit 1
 fi
 test "$(cat /root/migration)" != "$(cat /proc/sys/kernel/random/boot_id)"
-for i in {1..370}; do
-    if [[ -f /run/desktop/request-signed-probe-update && ! -f /run/desktop/signed-probe-updated ]]; then
-        # The public raw repo is returning 503. Exercise only the actual
-        # signed benign fixture transaction and optional post-update actions
-        # in this disposable VM; the product's Doctor gate is not bypassed.
-        test "$(cat /etc/hostname)" = ayus-lab
-        test "$(pacman -Q ayusos-software-probe)" = 'ayusos-software-probe 1-1'
-        pacman -Syu --noconfirm
-        test "$(pacman -Q ayusos-software-probe)" = 'ayusos-software-probe 2-1'
-        test "$(cat /opt/ayusos-test/value)" = 2
-        echo REAL_SIGNED_PROBE_TRANSACTION_PASS
-        touch /run/desktop/signed-probe-updated
-    fi
-    [[ -f /run/desktop/done ]] && break
-    sleep 1
-done
-tail -25 /run/desktop/plasma.log || :
+for i in {1..90}; do test ! -e /run/desktop/done || break; sleep 1; done
 cat /run/desktop/output
-grep -Fxq UI_DONE /run/desktop/output
-test "$(cat /opt/ayusos-test/value)" = 2
-# This offline fixture intentionally uses a real signed root Pacman
-# transaction rather than the graphical transaction (Doctor correctly
-# refuses the noncanonical mirror). The GUI-specific history event is
-# covered by native signed commit CI; here require original history intact.
-user bash -ec 'cd "$HOME"; sha256sum -c original'
-grep -Eq '^SERVICE_OK [0-9]+ [0-9]+$' /run/desktop/output
-grep -Eq '^CANCEL_PASS [0-9]+$' /run/desktop/output
-echo OFFLINE_POSTFLIGHT_AND_ORIGINAL_HISTORY_PASS
+grep -Fxq NEW_TRAY /run/desktop/output
 pacman -Dk
-bash /root/future.sh
-# Snapshot recovery in this disposable Btrfs guest. Do not mount or alter
-# any non-lab disk; the original root is retained as @previous.
-test "$(cat /sys/block/vda/size)" = 50331648
-loginctl terminate-user tester
-sleep 4
-snapper list
-id=$(cat /boot/stable-id)
-[[ $id =~ ^[0-9]+$ ]]
-mkdir /run/top
-mount -o subvolid=5 /dev/vda2 /run/top
-btrfs subvolume snapshot "/.snapshots/$id/snapshot" /run/top/restore
-test -s /run/top/restore/root/stable
-mv /run/top/@ /run/top/previous
-mv /run/top/restore /run/top/@
-touch /boot/restored
-sync
-echo SNAPSHOT_RESTORE_READY
-echo RESTART_UI_PASS
+grep -F '/etc/pacman.conf.pacnew' /home/tester/.local/state/arch-update/pendientes.json
+echo SINGLE_NEW_TRAY_PASS

@@ -5,8 +5,8 @@ set -Eeuo pipefail
 pub=$1
 out=$2
 test "$GITHUB_ACTIONS" = true
-test "$GITHUB_REF" = refs/heads/ci/dot-final-five-wayland-4b5a98e
-sha=910ca02ade84789579da90ae65d36c302a6de2f4
+test "$GITHUB_REF" = refs/heads/ci/legacy95-review
+sha=${3:-910ca02ade84789579da90ae65d36c302a6de2f4}
 test "$(gpg --batch --with-colons --show-keys "$pub" | awk -F: '$1=="fpr"&&!n++{print $10}')" = 6CE1E4751A400903E43BE89C57F5D9D9BB75A13D
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
