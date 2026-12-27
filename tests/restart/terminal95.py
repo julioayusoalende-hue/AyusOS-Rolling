@@ -11,7 +11,7 @@ with open('terminal.log','w',buffering=1) as log:
         child=pexpect.spawn(cmd[0],cmd[1:],encoding='utf-8',codec_errors='replace',timeout=130,dimensions=(40,150))
         child.logfile_read=log
         while True:
-            event=child.expect([r'Proceed with update\?',r'Has revisado las noticias',r'\[sudo\] password for tester:',r'Proceed with installation\?',r'Resolver archivos de configuración',r'Intro para aplazar',r'Reiniciar el equipo ahora',r'Press "enter" to quit',pexpect.EOF])
+            event=child.expect([r'Proceed with update\?',r'Has revisado las noticias',r'\[sudo\] password for tester:',r'(?:Proceed with installation|Replace zlib with cachyos/zlib-ng-compat)\?',r'Resolver archivos de configuración',r'Intro para aplazar',r'Reiniciar el equipo ahora',r'Press "enter" to quit',pexpect.EOF])
             if event==8: break
             if event==2:
                 assert child.waitnoecho(timeout=3)
