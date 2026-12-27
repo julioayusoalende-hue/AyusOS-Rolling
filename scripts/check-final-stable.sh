@@ -70,12 +70,14 @@ sed -i '/^\[cachyos\]$/i[ayusos]\nSigLevel = PackageRequired DatabaseRequired Tr
 retry(){ for i in 1 2 3; do "$@" && return 0; sleep 8; done; return 1; }
 retry pacman -Syu --noconfirm "${names[@]/#/ayusos/}"
 pacman -Q "${names[@]}" | tee original
-test "$(grep -c '520312642450001
+test "$(grep -c '520312642450001$' original)" = 5
 sed -i "s@file://$PWD/prior@$base/pacman-repo/x86_64@" /etc/pacman.conf
 retry pacman -Syu --noconfirm
 pacman -Q "${names[@]}" | tee upgraded
-test "$(grep -c '520312642450001
-grep 'pkg.tar.zst$' scripts/final-five-52045968193.sha256 | (cd /var/cache/pacman/pkg && sha256sum -c -)
+test "$(grep -c '520312642450001$' upgraded)" = 4
+grep -Fx 'ayusos-apps 2026.12.27.5-1.520459681930001' upgraded
+diff -u <(grep -v '^ayusos-apps ' original) <(grep -v '^ayusos-apps ' upgraded)
+grep 'ayusos-apps-' scripts/final-five-52045968193.sha256 | (cd /var/cache/pacman/pkg && sha256sum -c -)
 pacman -Dk
 grep -Fxq 'NoDisplay=true' /usr/share/applications/arch-update.desktop
 test "$(readlink -f /usr/lib/arch-update/arch-update-tray)" = /usr/bin/ayusos-software-tray
@@ -88,43 +90,3 @@ for step in orphan_packages flatpak_unused_packages packages_cache pacnew_files 
     test "$(readlink -f "/usr/share/arch-update/lib/$step.sh")" = /usr/share/arch-update/lib/transition.sh
 done
 echo PUBLIC_STABLE_SOFTWARE_011_PASS
- original)" = 5
-sed -i "s@$base/$previous/x86_64@$base/pacman-repo/x86_64@" /etc/pacman.conf
-retry pacman -Syu --noconfirm
-pacman -Q "${names[@]}" | tee upgraded
-test "$(grep -c '520312642450001$' upgraded)" = 5
-grep 'pkg.tar.zst$' scripts/final-five-52045968193.sha256 | (cd /var/cache/pacman/pkg && sha256sum -c -)
-pacman -Dk
-grep -Fxq 'NoDisplay=true' /usr/share/applications/arch-update.desktop
-test "$(readlink -f /usr/lib/arch-update/arch-update-tray)" = /usr/bin/ayusos-software-tray
-test "$(readlink /usr/lib/systemd/user/ayusos-software-check.timer)" = arch-update.timer
-grep -Fxq 'ExecStart=/usr/lib/ayusos/software-schedule automatic' /usr/lib/systemd/user/arch-update.service
-test -f /usr/share/libalpm/hooks/00-ayusos-software.hook
-test "$(git ls-remote "$repo" refs/heads/pacman-repo | cut -f1)" = "$current"
-echo PUBLIC_STABLE_EXACT_FIVE_PASS
- upgraded)" = 4
- grep -Fx 'ayusos-apps 2026.12.27.5-1.520459681930001' upgraded
- diff -u <(grep -v '^ayusos-apps ' original) <(grep -v '^ayusos-apps ' upgraded)
-grep 'pkg.tar.zst$' scripts/final-five-52045968193.sha256 | (cd /var/cache/pacman/pkg && sha256sum -c -)
-pacman -Dk
-grep -Fxq 'NoDisplay=true' /usr/share/applications/arch-update.desktop
-test "$(readlink -f /usr/lib/arch-update/arch-update-tray)" = /usr/bin/ayusos-software-tray
-test "$(readlink /usr/lib/systemd/user/ayusos-software-check.timer)" = arch-update.timer
-grep -Fxq 'ExecStart=/usr/lib/ayusos/software-schedule automatic' /usr/lib/systemd/user/arch-update.service
-test -f /usr/share/libalpm/hooks/00-ayusos-software.hook
-test "$(git ls-remote "$repo" refs/heads/pacman-repo | cut -f1)" = "$current"
-echo PUBLIC_STABLE_EXACT_FIVE_PASS
- original)" = 5
-sed -i "s@$base/$previous/x86_64@$base/pacman-repo/x86_64@" /etc/pacman.conf
-retry pacman -Syu --noconfirm
-pacman -Q "${names[@]}" | tee upgraded
-test "$(grep -c '520312642450001$' upgraded)" = 5
-grep 'pkg.tar.zst$' scripts/final-five-52045968193.sha256 | (cd /var/cache/pacman/pkg && sha256sum -c -)
-pacman -Dk
-grep -Fxq 'NoDisplay=true' /usr/share/applications/arch-update.desktop
-test "$(readlink -f /usr/lib/arch-update/arch-update-tray)" = /usr/bin/ayusos-software-tray
-test "$(readlink /usr/lib/systemd/user/ayusos-software-check.timer)" = arch-update.timer
-grep -Fxq 'ExecStart=/usr/lib/ayusos/software-schedule automatic' /usr/lib/systemd/user/arch-update.service
-test -f /usr/share/libalpm/hooks/00-ayusos-software.hook
-test "$(git ls-remote "$repo" refs/heads/pacman-repo | cut -f1)" = "$current"
-echo PUBLIC_STABLE_EXACT_FIVE_PASS
