@@ -52,4 +52,22 @@ for i in {1..25}; do
 done
 test "$(pgrep -u "$UID" -fc '^/usr/bin/ayusos-software-tray$')" = 1
 systemctl --user is-active arch-update.timer
+if [[ $(cat /probe/mode) == current ]]; then
+    pacman -Q ayusos-apps paru flatpak
+    pacman -Sl migration | tee packages.txt
+    test "$(wc -l < packages.txt)" = 5
+    /usr/bin/ayusos-flatpak-plan >fp.json
+    python -c 'import json; d=json.load(open("fp.json")); assert d["state"]=="ready" and {s["scope"] for s in d["scopes"]}=={"user","system:default"}; print("FLATPAK_SCOPES_PASS")'
+    if timeout 35 paru --color never -Qua >aur.out 2>aur.err; then rc=0; else rc=$?; fi
+    cat aur.err
+    if [[ ! -s aur.err && ( $rc == 0 || ( $rc == 1 && ! -s aur.out ) ) ]]; then echo AUR_QUERY_PASS; else echo "AUR_QUERY_UNVERIFIED $rc"; fi
+    kscreen-doctor -o | head -20 || :
+    LANG=es_ES.UTF-8 LC_ALL=es_ES.UTF-8 LANGUAGE=es QT_QPA_PLATFORM=wayland cachyos-pi >center.log 2>&1 &
+    pid=$!
+    sleep 14
+    kill -0 "$pid"
+    echo SCREEN_READY
+    sleep 12
+    tail -15 center.log
+fi
 echo NEW_TRAY

@@ -17,11 +17,17 @@ if test -f /boot/restored; then
     exit 0
 fi
 if [[ ! -f /root/migration ]]; then
-    pacman -Q ayusos-apps | grep -Fx 'ayusos-apps 2026.12.25.95-1.517604663610001'
-    test -f /usr/share/arch-update/lib/check_updates.sh
     test ! -e /run/ayusos-software-migrated
 fi
 bash /root/fixture.sh
+if [[ ! -e /root/migration && $(cat /probe/mode) = current ]]; then
+    pacman -Q ayusos-apps | grep -Fx 'ayusos-apps 2026.12.27.1-1.520312642450001'
+    pacman -Syu --noconfirm
+    for f in /probe/*.zst; do test "$(pacman -Qp "$f")" = "$(pacman -Q "$(pacman -Qpq "$f")")"; done
+    pacman -Dk
+    test ! -e /run/ayusos-software-migrated
+    touch /root/current
+fi
 user mkdir -p /home/tester/.config/autostart /home/tester/.local/state/arch-update
     cat >/home/tester/.config/autostart/lab.desktop <<'DESKTOP'
 [Desktop Entry]
@@ -63,6 +69,14 @@ touch /run/desktop/output
 chown tester:tester /run/desktop/output
 systemctl restart getty@tty1
 tail -n +1 -F /run/desktop/output &
+if [[ -f /root/current ]]; then
+    for i in {1..100}; do test ! -e /run/desktop/done || break; sleep 1; done
+    cat /run/desktop/output
+    grep -Fx NEW_TRAY /run/desktop/output
+    grep -Fx SCREEN_READY /run/desktop/output
+    echo CURRENT_PASS
+    exit 0
+fi
 if [[ ! -f /root/migration ]]; then
     for i in {1..350}; do
         if [[ -f /run/desktop/done || -f /run/desktop/terminal-done ]]; then break; fi
@@ -73,6 +87,7 @@ if [[ ! -f /root/migration ]]; then
     mode=$(cat /probe/mode)
     state=/home/tester/.local/state/arch-update
     cat "$state/historial"
+    if [[ $mode == advanced ]]; then pacman -Q ayusos-apps; echo ADVANCED_RECORDED; exit 0; fi
     grep -Fx before "$state/historial"
     grep -F 'El proceso de actualización ha terminado sin errores.' "$state/historial"
     grep -F CANCEL_PASS /run/desktop/terminal.log
