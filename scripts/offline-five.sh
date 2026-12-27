@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-[[ $GITHUB_REF == refs/heads/ci/dot-final-five-af18978 && $GITHUB_ACTIONS == true ]]
+[[ $GITHUB_REF == refs/heads/ci/dot-final-five-4b5a98e && $GITHUB_ACTIONS == true ]]
 root=$(mktemp -d)
 chmod 755 "$root"
 stable=$root/stable
