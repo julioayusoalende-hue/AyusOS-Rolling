@@ -1,11 +1,11 @@
 name: Cinco paquetes finales · validación aislada
 on:
   push:
-    branches: [ci/dot-final-five-af18978]
+    branches: [ci/joint011]
 permissions:
   contents: read
   actions: read
-concurrency: dot-final-five-af18978
+concurrency: joint011
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: julioayusoalende-hue/AyusOS-Linux
-          ref: 0bccb333e0876084c125e080d6ef7aa69198c8ba
+          ref: e94fcd11b47b9ee5d568d11a58049940801e110f
           path: source
           persist-credentials: false
 
@@ -35,7 +35,7 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE/source"
           bash source/branding/apps/resolve-upstream.sh > upstream.tsv
-          grep -Fq '|af1897842088f4cbdf5ababbcad632b4714ef9a9' upstream.tsv
+          grep -Fq '|e9eb65c3049824561e7068f96cd9f4db06a423bf' upstream.tsv
           limine_tag=v0.1.12
           snapper=9a0b8edbb6b32205e6055833c71669f4e702b7e6
           printf 'limine_version=%s\n' "${limine_tag#v}" >> "$GITHUB_OUTPUT"
@@ -79,7 +79,7 @@ jobs:
           manifest="$GITHUB_WORKSPACE/upstream.tsv"
           release_suffix=$(printf '%s%04d' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT")
           runuser -u builder -- env AYUSOS_UPSTREAM_MANIFEST="$manifest" \
-              AYUSOS_PACKAGE_VERSION="2026.12.26.4" \
+              AYUSOS_PACKAGE_VERSION="2026.12.27.4" \
               AYUSOS_RELEASE_SUFFIX="$release_suffix" \
               SNAPPER_REVISION="${{ steps.inputs.outputs.snapper }}" \
               LIMINE_EDITOR_VERSION="${{ steps.inputs.outputs.limine_version }}" \
@@ -111,6 +111,7 @@ jobs:
           bash controls/scripts/fetch-upgrade-fixtures.sh "$fixtures" source/branding/packages/ayusos.asc
           bash source/tests/upgrade.sh candidate/ayusos-branding-*.pkg.tar.zst "$fixtures"
           bash controls/scripts/offline-five.sh
+          bash source/tests/legacy-review.sh /
           pacman -Q ayusos-apps ayusos-branding ayusos-control-center
           pacman -Qkk ayusos-control-center
           QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software timeout 20 ayusos-control-center --self-test
