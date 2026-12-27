@@ -168,7 +168,7 @@ import json
 r=json.load(open('report'))
 print("PREFLIGHT_GATES", {k:(v.get("state"), v.get("reason",v.get("message",""))) for k,v in r.items() if isinstance(v,dict)},flush=True)
 PY
-    if python -c 'import json; r=json.load(open("report")); assert r["doctor"]["state"]=="clear" and r["repository_plan"]["state"]=="ready"'; then
+    if python -c 'import json; r=json.load(open("report")); assert r["doctor"]["state"]=="clear" and r["repository_plan"]["state"] in ("clear","attention") and "plan" in r["repository_plan"]'; then
         break
     fi
     if [[ $attempt == 3 ]] || ! grep -Eq 'no se pudo descargar|503|502|504|timed out' report; then false; fi
