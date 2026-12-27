@@ -12,7 +12,7 @@ jobs:
   archive:
     if: github.repository == 'julioayusoalende-hue/AyusOS-Rolling' && github.ref == 'refs/heads/ci/archive-debian-201'
     runs-on: ubuntu-latest
-    timeout-minutes: 230
+    timeout-minutes: 330
     steps:
       - name: Subir y verificar ISO y adjuntos
         env:
@@ -53,7 +53,7 @@ jobs:
           def metadata():
               return json.loads(cmd('--retry','4','--max-time','90','https://archive.org/metadata/'+ident,stdout=subprocess.PIPE).stdout)
           def verify_public(name, size, sha):
-              with subprocess.Popen(['curl','-fsSL','--proto','=https','--proto-redir','=https','--connect-timeout','20','--max-time','2400',url(name)],stdout=subprocess.PIPE) as p:
+              with subprocess.Popen(['curl','-fsSL','--proto','=https','--proto-redir','=https','--connect-timeout','20','--max-time','7200',url(name)],stdout=subprocess.PIPE) as p:
                   d=hashlib.sha256()
                   n=0
                   while chunk:=p.stdout.read(4*1024*1024):
@@ -74,7 +74,8 @@ jobs:
                   raise ValueError('Internet Archive credentials are unavailable or invalid for this job')
               title=iso[:-4].replace('-',' ')+(' (pre-release)' if record['prerelease'] else '')
               headers=[f'Authorization: LOW {key}:{secret}','x-archive-auto-make-bucket:1','x-archive-meta-mediatype:software','x-archive-meta-collection:open_source_software','x-archive-meta-creator:AyusOS',f'x-archive-meta-title:{title}',f"x-archive-meta-description:Verified stable release backup. Original GitHub release: {record['url']}"]
-              cmd('--retry','5','--retry-delay','45','--retry-max-time','3600','--max-time','4800','--header','@-','--upload-file',str(p),'--output','/dev/null','https://s3.us.archive.org/'+ident+'/'+urllib.parse.quote(p.name,safe=''),input=('\n'.join(headers)+'\n').encode())
+              print(f'Uploading {p.name}: {p.stat().st_size} bytes (one bounded attempt)',flush=True)
+              cmd('--retry','0','--max-time','10800','--header','@-','--upload-file',str(p),'--output','/dev/null','--write-out','upload_http=%{http_code} sent=%{size_upload} seconds=%{time_total}\\n','https://s3.us.archive.org/'+ident+'/'+urllib.parse.quote(p.name,safe=''),input=('\n'.join(headers)+'\n').encode())
           with TemporaryDirectory() as work:
               root=Path(work)
               existing=metadata()
@@ -98,7 +99,14 @@ jobs:
                           p.unlink()
                   if (root/iso).stat().st_size!=record['bytes'] or digest(root/iso)!=record['sha256']:
                       raise ValueError('Rebuilt ISO mismatch')
-                  publish(root/iso)
+                  # Recheck after rebuilding: never repeat a late-arriving previous upload.
+                  latest=metadata()
+                  if latest.get('metadata') and record['url'] not in str(latest['metadata'].get('description','')):
+                      raise RuntimeError('Existing Archive item has different provenance; nothing overwritten')
+                  if iso in {f['name'] for f in latest.get('files',[])}:
+                      print('ISO appeared after the previous attempt; verify it without reuploading',flush=True)
+                  else:
+                      publish(root/iso)
               def verify_after_ingest(name,n,sha):
                   for i in range(15):
                       try:
@@ -109,7 +117,10 @@ jobs:
                           time.sleep(20)
               verify_after_ingest(iso,record['bytes'],record['sha256'])
               for a in small:
-                  if a['name'] not in present: publish(root/a['name'])
+                  latest=metadata()
+                  if latest.get('metadata') and record['url'] not in str(latest['metadata'].get('description','')):
+                      raise RuntimeError('Existing Archive item has different provenance; nothing overwritten')
+                  if a['name'] not in {f['name'] for f in latest.get('files',[])}: publish(root/a['name'])
                   verify_after_ingest(a['name'],a['size'],a['digest'].split(':',1)[1])
               summary=f"Verified public ISO: https://archive.org/details/{ident} | {record['bytes']} bytes | SHA-256 {record['sha256']}"
               print(summary)
