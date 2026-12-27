@@ -1,11 +1,11 @@
-name: Cinco paquetes exactos · migración Wayland y recuperación
+name: Flujo completo preliminar con corrección de temporizador (solo laboratorio)
 on:
   push:
-    branches: [ci/dot-final-five-wayland-af18978]
+    branches: [ci/dot-final-flow-4b5a98e]
 permissions:
   contents: read
   actions: read
-concurrency: dot-final-five-wayland-af18978
+concurrency: dot-final-flow-4b5a98e
 jobs:
   guest:
     runs-on: ubuntu-24.04
