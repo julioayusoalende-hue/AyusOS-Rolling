@@ -10,7 +10,7 @@ Prueba AyusOS desde un USB e instálalo con Calamares. El Centro de control reú
 
 **[📚 Wiki oficial y guía de usuario](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki)** · [Guía de esta edición](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Rolling)
 
-[Instalación](#probar-e-instalar) · [Novedades](#novedades-por-pacman) · [Fondos](#galería-de-fondos) · [Soporte](#código-y-soporte) · [En desarrollo](#en-desarrollo-ayusos-software)
+[Instalación](#probar-e-instalar) · [Novedades](#novedades-por-pacman) · [Fondos](#galería-de-fondos) · [Soporte](#código-y-soporte) · [AyusOS Software](#ayusos-software)
 
 | Cumbre de Jade · Amanecer | Cumbre de Jade · Noche |
 | --- | --- |
@@ -45,23 +45,23 @@ sha256sum -c ayusos-rolling-2.0-x86_64.iso.sha256
 
 ## Novedades por Pacman
 
-**La ISO estable sigue siendo la 2.0.** Las novedades posteriores, entre ellas AyusOS Doctor y Cumbre de Jade, llegan al actualizar el sistema instalado. Si ya tienes el repositorio firmado `[ayusos]` y `ayusos-apps`, abre **AyusOS Update** o ejecuta `sudo pacman -Syu`. Si vienes de la primera 1.5 sin el repositorio, [recupéralo sin reinstalar](#actualizar-limine-editor).
+**La ISO estable sigue siendo la 2.0.** Las novedades posteriores, entre ellas AyusOS Doctor y Cumbre de Jade, llegan al actualizar el sistema instalado. Si ya tienes el repositorio firmado `[ayusos]` y `ayusos-apps`, actualiza una vez desde el actualizador anterior o ejecuta `sudo pacman -Syu`. Tras la migración, abre **AyusOS Software**. No necesitas una nueva ISO. Si vienes de la primera 1.5 sin el repositorio, [recupéralo sin reinstalar](#actualizar-limine-editor).
 
 Abre **AyusOS Herramientas → AyusOS Control Center**. Pulsa **Ctrl+F** para buscar entre doce accesos o **Ctrl+D** para abrir Doctor.
 
-### En desarrollo: AyusOS Software
+### AyusOS Software
 
-> **Próxima mejora · En desarrollo, aún no disponible en estable**
+> **Disponible en estable · AyusOS Software 0.1.0**
 
-Estamos desarrollando una nueva experiencia de actualización integrada directamente en **AyusOS Software**, inspirada en la sencillez de Pamac. El objetivo es que cualquier usuario pueda ver las actualizaciones de los repositorios del sistema, AUR y Flatpak en una única pantalla, pulsar **Actualizar todo** y aceptar las actualizaciones propuestas.
+El nuevo centro de software sustituye la experiencia de AyusOS Update. Al actualizar, la migración conserva las preferencias y el historial de la herramienta anterior. Se ofrece reiniciar una vez para activar el nuevo comprobador y la bandeja sin duplicados; puedes aplazarlo.
 
-- Comprobaciones de seguridad y mantenimiento en segundo plano, sin necesidad de conocer Pacman ni revisar configuraciones técnicas rutinarias.
-- Avisos sencillos cuando una decisión sea realmente necesaria, conservando las protecciones del sistema, las instantáneas de recuperación cuando estén configuradas y las opciones de reinicio.
-- Fork propio de CachyOS Package Installer, con versiones y código mantenidos por AyusOS. Las mejoras de origen se estudiarán y probarán antes de incorporarlas.
+- **Actualizaciones:** abre AyusOS Software, consulta los paquetes de Pacman, AUR y Flatpak y pulsa **Actualizar todo**. Normalmente solo necesitarás aceptar la propuesta. Se mantienen los permisos, las firmas y las revisiones de recetas AUR cuando corresponden.
+- **Comprobaciones automáticas:** la bandeja consulta novedades por defecto cada tres horas y a los dos minutos de iniciar sesión. Puedes elegir 1, 3, 6, 12 o 24 horas, o desactivarlas. Una consulta vencida se recupera al volver a iniciar sesión; comprobar no significa instalar automáticamente.
+- **Reinicios:** cuando proceda, se ofrece reiniciar el equipo o los servicios compatibles que lo necesiten. Puedes elegir más tarde. Nunca se interrumpe obligatoriamente la sesión.
+- **Mantenimiento separado:** revisa la caché, dependencias huérfanas y componentes Flatpak sin uso desde Mantenimiento; las retiradas se comprueban y requieren confirmación.
+- **Fork propio:** el centro de software no se reemplaza automáticamente por el de CachyOS. Seleccionamos y verificamos sus mejoras antes de incorporarlas a nuestra versión.
 
-AyusOS Update seguirá disponible hasta que la nueva integración gráfica se haya validado. No es necesario reinstalar ni cambiar la configuración actual del equipo.
-
-[Seguir el desarrollo de AyusOS Software](https://github.com/julioayusoalende-hue/AyusOS-Software/tree/ayusos-development) · [Guía de AyusOS Rolling](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Rolling)
+[Proyecto AyusOS Software](https://github.com/julioayusoalende-hue/AyusOS-Software) · [Guía de AyusOS Rolling](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Rolling) · [Validación de los cinco paquetes](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/52031264245) · [Prueba de migración, reinicios y recuperación](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/52037959165)
 
 ### AyusOS Doctor y actualizaciones
 
@@ -70,7 +70,7 @@ AyusOS Update seguirá disponible hasta que la nueva integración gráfica se ha
 | ![Acciones de Doctor y comprobación previa](docs/capturas/doctor.png) | ![Confirmación del mantenimiento semanal](docs/capturas/semanal.png) |
 
 - **Doctor** reúne diez comprobaciones. Revisa espacio, servicios, sesión, paquetes, arranque, núcleos y firmas. Detecta migraciones incompletas y permite revisar las reparaciones antes de aceptarlas.
-- **AyusOS Update** distingue en la bandeja si hay actualizaciones pendientes. Antes de actualizar comprueba el espacio de la raíz y de arranque, el bloqueo y la base de datos de Pacman y la firma del índice de AyusOS. El comando directo `pacman -Syu` conserva su comportamiento habitual.
+- **AyusOS Software** distingue en la bandeja si hay actualizaciones pendientes. Antes de actualizar comprueba el espacio de la raíz y de arranque, el bloqueo y la base de datos de Pacman y la firma del índice de AyusOS. El comando directo `pacman -Syu` conserva su comportamiento habitual.
 - **Repositorios y firmas** permite revisar los índices locales, verificarlos en línea y recuperar la configuración de AyusOS.
 - **Núcleo de respaldo** ofrece una segunda opción de arranque si solo hay un núcleo. Prueba la alternativa al reiniciar. Una protección de Pacman impide retirar en una sola operación todos los núcleos Linux detectados.
 
@@ -86,7 +86,7 @@ AyusOS Update seguirá disponible hasta que la nueva integración gráfica se ha
 - **Instantáneas** permite crear y consultar instantáneas de la raíz y extraer archivos con Btrfs y Snapper configurado. Para restaurar desde Limine, arranca una instantánea disponible en *Snapshots* y abre el asistente de recuperación. Mantén una copia externa de tus datos, ya que la raíz puede excluir `/home` y la partición de arranque.
 - **Limine Editor** permite editar el menú de arranque y recibe actualizaciones por Pacman.
 
-[Paquetes firmados](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/51090332213) · [22 pruebas de instalación de la compilación posterior a la 2.0](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/51090280064)
+[Paquetes firmados](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/52038868414) · [22 pruebas de instalación de la compilación posterior a la 2.0](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/51090280064)
 
 ## Galería de fondos
 
@@ -109,16 +109,16 @@ AyusOS Update seguirá disponible hasta que la nueva integración gráfica se ha
 
 ## AyusOS Rolling y AyusOS Debian
 
-| | AyusOS Rolling Release | AyusOS Linux 1.5 |
+| | AyusOS Rolling Release | AyusOS Linux 2.0 |
 | --- | --- | --- |
 | Base | Arch Linux con el conjunto de paquetes de CachyOS | Debian 13 «trixie» estable |
 | Actualizaciones | Continuas con pacman | Actualizaciones de Debian estable con APT |
 | Escritorio | KDE Plasma y Dolphin | GNOME y Archivos |
-| Aplicaciones de mantenimiento | Control Center, Doctor, Software y Update | AiO Debian GUI |
+| Aplicaciones de mantenimiento | Control Center, Doctor y Software | AiO Debian GUI |
 | Aspecto | Paleta teal, Papirus Dark, Cumbre de Jade y parejas claro/oscuro | Personalización de GNOME y colección de fondos de AyusOS |
 | Prueba e instalación | Sesión Live con Calamares y opciones de gestor de arranque | Sesión Live GNOME con Calamares |
 
-[AyusOS Linux 1.5, edición Debian](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/v1.5-recovery)
+[AyusOS Linux 2.0, edición Debian](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0)
 
 Ediciones anteriores · [1.5 estable](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.5) · [1.0 estable](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.0) · [1.0 BETA1 en GitHub](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.0-beta1) · [ISO de 1.0 BETA1 en SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/rolling/1.0-beta1/ayusos-rolling-1.0-beta1-x86_64.iso)
 
@@ -156,7 +156,7 @@ Guarda una copia externa de tus datos. La 2.0 exige un disco de al menos 24 GiB 
 
 ## Actualizar Limine Editor
 
-Limine Editor se distribuye desde el repositorio firmado `[ayusos]`. El publicador busca nuevas versiones estables del editor cada tres horas. Las versiones publicadas llegan con la actualización normal del sistema mediante AyusOS Update o `sudo pacman -Syu`.
+Limine Editor se distribuye desde el repositorio firmado `[ayusos]`. El publicador busca nuevas versiones estables del editor cada tres horas. Las versiones publicadas llegan con la actualización normal del sistema mediante AyusOS Software o `sudo pacman -Syu`.
 
 Si aparece `ayusos` en `pacman-conf --repo-list`, utiliza el actualizador habitual. Si tu instalación original de la 1.5 carece del repositorio, puedes recuperarlo sin reinstalar. Ejecuta este bloque una vez desde el sistema instalado. La [herramienta de recuperación](scripts/recuperar-1.5.sh) verifica los archivos y el índice firmado, guarda una copia de la configuración de Pacman y solicita confirmación para actualizar. La sesión Live queda excluida.
 
