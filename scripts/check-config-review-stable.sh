@@ -1,8 +1,8 @@
 #!/bin/bash
 set -Eeuo pipefail
 test "$GITHUB_ACTIONS" = true
-test "$GITHUB_REF" = refs/heads/ci/verify-config-review-52080390579
-previous=cdf09c17996d250cb5c5fa22bc7c13bf322d6b17
+test "$GITHUB_REF" = refs/heads/ci/verify-config-repair-52086787096
+previous=a5da43e50a1d5e4e8a7685ed564bfcb35490d1c7
 current=$(cat scripts/config-review-stable-commit)
 [[ $current =~ ^[0-9a-f]{40}$ ]]
 repo=https://github.com/julioayusoalende-hue/AyusOS-Rolling.git
@@ -36,7 +36,7 @@ for m in tarfile.open("verified/ayusos.db","r:*"):
     assert n not in found and re.fullmatch(r"[A-Za-z0-9._+-]+\.pkg\.tar\.zst",f) and re.fullmatch("[0-9a-f]{64}",h)
     found[n]=(v,f,h)
 assert set(found)=={"ayusos-apps","ayusos-branding","ayusos-control-center","limine-editor","limine-snapper-sync"}
-assert found["ayusos-control-center"]==("1.0.0-11.520803905790001","ayusos-control-center-1.0.0-11.520803905790001-x86_64.pkg.tar.zst","2206882273b95261a8c678c7362cab94bc0e3962dc7acee8bccf2f3916223ead")
+assert found["ayusos-control-center"]==("1.0.0-12.520867870960001","ayusos-control-center-1.0.0-12.520867870960001-x86_64.pkg.tar.zst","a88fbeb77ea12c230a51d2abcdbf865ec47bbfdf016bd2fc7b68d70ad3c3a47c")
 Path("scripts/config-review-five.sha256").write_text("".join(f"{h}  {f}\n" for v,f,h in found.values()))
 PY
 while read -r hash f; do
@@ -79,7 +79,7 @@ for f in $(bsdtar -xOf prior/ayusos.db '*/desc' | awk '/^%FILENAME%$/{getline;pr
     gpgv --keyring "$PWD/public.gpg" "prior/$f.sig" "prior/$f"
 done
 curl -fsSL --retry 5 "$base/$current/x86_64/input.lock" > verified/input.lock
-test "$(head -1 verified/input.lock)" = 6eab45d898901f52db49cabb28aee3010f98b42e
+test "$(head -1 verified/input.lock)" = 7b34108f71d59c95ee39390639f1634ba2f1dcf0
 grep -Fq '|e9eb65c3049824561e7068f96cd9f4db06a423bf' verified/input.lock
 # Real Pacman update from official signed prior exact packages; the new
 # transaction uses the actual public stable HTTPS repository.
@@ -89,17 +89,18 @@ retry pacman -Syu --noconfirm "${names[@]/#/ayusos/}"
 pacman -Q "${names[@]}" | tee original
 test "$(wc -l < original)" = 5
 grep -Fx 'ayusos-apps 2026.12.27.5-1.520459681930001' original
-grep -Fx 'ayusos-control-center 1.0.0-10.520750192990001' original
+grep -Fx 'ayusos-control-center 1.0.0-11.520803905790001' original
 sed -i "s@file://$PWD/prior@$base/pacman-repo/x86_64@" /etc/pacman.conf
 retry pacman -Syu --noconfirm
 pacman -Q "${names[@]}" | tee upgraded
-grep -Fx 'ayusos-control-center 1.0.0-11.520803905790001' upgraded
+grep -Fx 'ayusos-control-center 1.0.0-12.520867870960001' upgraded
 diff -u <(grep -v '^ayusos-control-center ' original) <(grep -v '^ayusos-control-center ' upgraded)
 grep 'ayusos-control-center-' scripts/config-review-five.sha256 | (cd /var/cache/pacman/pkg && sha256sum -c -)
 LC_ALL=C pacman -Qkk ayusos-control-center | tee integrity
-grep -F '40 total files, 0 altered files' integrity
+grep -F '41 total files, 0 altered files' integrity
 test -x /usr/lib/ayusos-control-center/upkeep.py
 test -x /usr/lib/ayusos-control-center/pending.py
+ test -f /usr/lib/ayusos-control-center/repair.py
 test -f /usr/lib/systemd/system/ayusos-maintenance-full.service
 test ! -e /etc/ayusos-maintenance-owner
 grep -Fxq 'Persistent=yes' /usr/lib/systemd/system/ayusos-maintenance.timer
@@ -114,4 +115,4 @@ test "$(readlink -f /usr/share/arch-update/lib/review.py)" = /usr/lib/ayusos/sof
 for step in orphan_packages flatpak_unused_packages packages_cache pacnew_files kernel_reboot restart_services; do
     test "$(readlink -f "/usr/share/arch-update/lib/$step.sh")" = /usr/share/arch-update/lib/transition.sh
 done
-echo PUBLIC_STABLE_CONFIG_REVIEW_PASS
+echo PUBLIC_STABLE_CONFIG_REPAIR_PASS

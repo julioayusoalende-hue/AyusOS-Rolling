@@ -1,7 +1,7 @@
-name: Verificar actualización estable pública · Configuración pendiente · cuatro paquetes conservados
+name: Verificar actualización estable pública · Reparación real de configuración · cuatro paquetes conservados
 on:
   push:
-    branches: [ci/verify-config-review-52080390579]
+    branches: [ci/verify-config-repair-52086787096]
 permissions:
   contents: read
 jobs:
@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: julioayusoalende-hue/AyusOS-Linux
-          ref: 6eab45d898901f52db49cabb28aee3010f98b42e
+          ref: 7b34108f71d59c95ee39390639f1634ba2f1dcf0
           path: source
           persist-credentials: false
       - name: Validar actualización pública con firmas obligatorias
