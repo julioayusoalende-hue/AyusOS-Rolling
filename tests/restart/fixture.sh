@@ -32,7 +32,7 @@ mkdir /etc/systemd/system/cups.service.d
 cat >/etc/systemd/system/cups.service.d/lab.conf <<'OVERRIDE'
 [Service]
 ExecStart=
-ExecStart=/usr/bin/lab-cupsd -f
+ExecStart=/usr/bin/lab-cupsd -l
 OVERRIDE
 systemctl daemon-reload
 cat >>/etc/pacman.conf <<'CONF'

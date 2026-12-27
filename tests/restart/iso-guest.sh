@@ -38,7 +38,10 @@ LOGIN
 systemctl --global enable arch-update.timer
 systemctl is-enabled --global arch-update.timer || :
 install -d -o tester -g tester /run/desktop
-systemctl restart cups.service
+if ! systemctl restart cups.service; then
+    journalctl -b -u cups.service --no-pager -n 50
+    exit 1
+fi
 systemctl show cups.service -p Names -p ExecStart
 modprobe uinput
 ydotoold --socket-path=/run/lab-input --socket-own="$(id -u tester):$(id -g tester)" --socket-perm=0600 >/run/input-log 2>&1 &
