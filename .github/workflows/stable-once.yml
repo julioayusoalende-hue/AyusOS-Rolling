@@ -1,7 +1,7 @@
 name: Publicación única estable · cinco paquetes exactos
 on:
   push:
-    branches: [ci/promote-stable-52025807590]
+    branches: [ci/promote-stable-52031264245]
 permissions:
   contents: read
   actions: read
@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    if: github.repository == 'julioayusoalende-hue/AyusOS-Rolling' && github.ref == 'refs/heads/ci/promote-stable-52025807590'
+    if: github.repository == 'julioayusoalende-hue/AyusOS-Rolling' && github.ref == 'refs/heads/ci/promote-stable-52031264245'
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
     permissions:
@@ -18,7 +18,7 @@ jobs:
       actions: read
     env:
       stable: 910ca02ade84789579da90ae65d36c302a6de2f4
-      source_sha: 0bccb333e0876084c125e080d6ef7aa69198c8ba
+      source_sha: 733f98c7e2c2ddecd2530371458e22105c54bed5
       publisher_sha: 63625e638e5b945ca87e47c8d53aed746eed7d92
       fingerprint: 6CE1E4751A400903E43BE89C57F5D9D9BB75A13D
       pub: source/branding/packages/ayusos.asc
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: julioayusoalende-hue/AyusOS-Linux
-          ref: 0bccb333e0876084c125e080d6ef7aa69198c8ba
+          ref: 733f98c7e2c2ddecd2530371458e22105c54bed5
           path: source
           persist-credentials: false
       - uses: actions/checkout@v6
@@ -42,8 +42,8 @@ jobs:
           path: publisher
       - uses: actions/download-artifact@v4
         with:
-          run-id: 52025807590
-          artifact-ids: 17942673339
+          run-id: 52031264245
+          artifact-ids: 17944189136
           merge-multiple: true
           github-token: ${{ github.token }}
           path: candidate
@@ -52,23 +52,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -Eeuo pipefail
-          for id in 52025807590 52028309510; do
+          for id in 52031264245 52033369368; do
             curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runs/$id" >"$id.json"
           done
-          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runs/52025807590/artifacts" >artifact.json
+          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runs/52031264245/artifacts" >artifact.json
           python - <<'PY'
           import json
-          for ident,sha in ((52025807590,"28c6589a340d71194dfa4a26fd79d1bb2b86c202"),(52028309510,"660f246f65cd624a7eff980441ebd168e6eab3a4")):
+          for ident,sha in ((52031264245,"f47304abd34e8872488c3f9f5df9bd2e8260aefc"),(52033369368,"ded965bd6e74731c6e46b627689c758bfa79c500")):
               run=json.load(open(str(ident)+".json"))
               assert run["id"]==ident and run["head_sha"]==sha and run["status"]=="completed" and run["conclusion"]=="success"
-          a=next(row for row in json.load(open("artifact.json"))["artifacts"] if row["id"]==17942673339)
-          assert a["id"]==17942673339 and a["workflow_run"]["id"]==52025807590 and a["digest"]=="sha256:93a2101cbccdc84c38152fad3d4432c721ec3e589d59233f8ae6ca5331bd1ccd" and not a["expired"]
+          a=next(row for row in json.load(open("artifact.json"))["artifacts"] if row["id"]==17944189136)
+          assert a["id"]==17944189136 and a["workflow_run"]["id"]==52031264245 and a["digest"]=="sha256:10434a99a86c6641cec9175e088591ecb6f85b4358ed8571eaef9977e0eede99" and not a["expired"]
           PY
-          (cd candidate && sha256sum -c ../policy/scripts/final-five-52025807590.sha256)
+          (cd candidate && sha256sum -c ../policy/scripts/final-five-52031264245.sha256)
           test "$(find candidate -type f | wc -l)" = 7
           test -z "$(find candidate -type l)"
           test "$(head -1 candidate/input.lock)" = "$source_sha"
-          grep -Fq '|af1897842088f4cbdf5ababbcad632b4714ef9a9' candidate/input.lock
+          grep -Fq '|4b5a98ef9f80b54b9dd58b30b94d2ce9d073c9f7' candidate/input.lock
           test "$(git -C source rev-parse HEAD)" = "$source_sha"
           test "$(git ls-remote https://github.com/julioayusoalende-hue/AyusOS-Linux.git refs/heads/feature/ayusos-cachyos-kde | cut -f1)" = "$source_sha"
           git config --global --add safe.directory "$GITHUB_WORKSPACE/publisher"
@@ -113,7 +113,7 @@ jobs:
           bash policy/scripts/verify-repo-inputs.sh candidate signed "$pub" "$fingerprint"
           (cd signed && sha256sum -c ../previous-packages.sha256)
           cp candidate/input.lock signed/input.lock
-          (cd signed && sha256sum -c ../policy/scripts/final-five-52025807590.sha256)
+          (cd signed && sha256sum -c ../policy/scripts/final-five-52031264245.sha256)
           for package in candidate/*.pkg.tar.zst; do
             gpgv --keyring "$PWD/public.gpg" "signed/${package##*/}.sig" "signed/${package##*/}"
           done
@@ -133,7 +133,7 @@ jobs:
           done
           for file in ayusos.db ayusos.db.sig ayusos.files ayusos.files.sig input.lock; do add "$file"; done
           tree=$(git -C publisher write-tree)
-          target=$(git -C publisher -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit-tree "$tree" -p "$stable" -m 'AyusOS Software · actualización estable validada 52025807590')
+          target=$(git -C publisher -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit-tree "$tree" -p "$stable" -m 'AyusOS Software · actualización estable validada 52031264245')
           diff -u <(sort "$expected") <(git -C publisher diff-tree --no-commit-id --name-only -r "$stable" "$target" | sort)
           test "$(git -C publisher diff-tree --no-commit-id --diff-filter=D --name-only -r "$stable" "$target" | wc -l)" = 0
           test "$(git -C publisher ls-remote origin refs/heads/pacman-repo | cut -f1)" = "$stable"
