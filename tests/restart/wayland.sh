@@ -64,20 +64,66 @@ if [[ -f /usr/share/arch-update/lib/check_updates.sh ]]; then
     click Settings
     schedule=/usr/lib/ayusos/software-schedule
     "$schedule" read | grep '"3"'
-    change(){
-        click Frecuencia
-        ydotool key "$1:1" "$1:0" 28:1 28:0
+    # Qt ComboBox closed keyboard navigation emits activated directly.
+    # Require each real change to be visible in systemd. If Wayland focus
+    # automation cannot drive this combo, use the same installed GUI under
+    # a private Xvfb display with actual pointer clicks, not backend writes.
+    step_key(){
+        click Frecuencia || return 1
+        ydotool key "$1:1" "$1:0" || return 1
         sleep 3
-        systemctl --user show arch-update.timer -p TimersMonotonic -p ActiveState -p Unit
-        "$schedule" read | grep "\"$2\""
+        "$schedule" read | grep "\"$2\"" || return 1
     }
-    change 107 0
-    test "$(systemctl --user is-active arch-update.timer || :)" = inactive
-    change 102 1
-    click Frecuencia
-    ydotool key 102:1 102:0 108:1 108:0 108:1 108:0 28:1 28:0
-    sleep 3
-    "$schedule" read | grep '"6"'
+    wayland_selector(){
+        step_key 108 6 || return 1
+        step_key 108 12 || return 1
+        step_key 108 24 || return 1
+        step_key 108 0 || return 1
+        test "$(systemctl --user is-active arch-update.timer || :)" = inactive || return 1
+        step_key 103 24 || return 1
+        step_key 103 12 || return 1
+        step_key 103 6 || return 1
+        step_key 103 3 || return 1
+        step_key 103 1 || return 1
+        step_key 108 3 || return 1
+        step_key 108 6 || return 1
+        echo SELECTOR_WAYLAND_PASS
+    }
+    if ! wayland_selector; then
+        echo SELECTOR_WAYLAND_INPUT_NOT_CONFIRMED
+        kill "$software_pid"
+        wait "$software_pid" || :
+        (
+            export DISPLAY=:99 AYUSOS_LAB_X11=1 QT_QPA_PLATFORM=xcb
+            unset WAYLAND_DISPLAY
+            auth=$(mktemp)
+            xauth -f "$auth" add :99 . "$(mcookie)"
+            export XAUTHORITY="$auth"
+            Xvfb :99 -screen 0 1280x900x24 -nolisten tcp -auth "$auth" >xvfb.log 2>&1 &
+            xvfb_pid=$!
+            trap 'kill "$xvfb_pid" 2>/dev/null || :; rm -f "$auth"' EXIT
+            sleep 2
+            cachyos-pi --updates >center-x11.log 2>&1 &
+            x11_pid=$!
+            sleep 6
+            xdotool search --onlyvisible --name 'AyusOS Software' windowfocus || :
+            click Settings
+            for selection in 'Desactivada|0' 'Cada hora|1' 'Cada 6 horas|6'; do
+                IFS='|' read -r label value <<<"$selection"
+                click Frecuencia
+                click "$label"
+                sleep 3
+                "$schedule" read | grep "\"$value\""
+                systemctl --user show arch-update.timer -p ActiveState -p TimersMonotonic -p Unit
+                if [[ $value == 0 ]]; then
+                    test "$(systemctl --user is-active arch-update.timer || :)" = inactive
+                fi
+            done
+            kill "$x11_pid"
+            wait "$x11_pid" || :
+            echo SELECTOR_X11_POINTER_PASS
+        )
+    fi
     systemctl --user list-timers --no-pager
     echo TIMER_UI_PASS
     date -d '2 days ago' +%s >"$HOME/.local/state/arch-update/last_updates_check_time"

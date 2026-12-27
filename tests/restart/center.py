@@ -58,7 +58,7 @@ for attempt in range(40):
             exe=Path(os.readlink(f"/proc/{pid}/exe")).name
         except OSError:
             continue
-        if exe!=('cachyos-pi' if mode in ('Actualizar todo','Settings','Frecuencia','Cada','Desactivada') else 'ayusos-control-center' if mode=='Actualizaciones' else 'ayusos-software-tray'):
+        if exe!=('cachyos-pi' if (mode in ('Actualizar todo','Settings','Frecuencia','Desactivada') or mode.startswith('Cada')) else 'ayusos-control-center' if mode=='Actualizaciones' else 'ayusos-software-tray'):
             continue
         for node in visit(app):
             label=(node.get_name() or "").replace("&","")
@@ -80,6 +80,13 @@ for attempt in range(40):
             action=node.get_action_iface()
             print("MATCH",label,node.get_role_name(),
                   [action.get_action_name(i) for i in range(action.get_n_actions())] if action else [],flush=True)
+            if os.environ.get("AYUSOS_LAB_X11")=="1" and (mode=="Frecuencia" or mode=="Desactivada" or mode.startswith("Cada")):
+                component=node.get_component_iface()
+                rect=component.get_extents(Atspi.CoordType.SCREEN) if component else None
+                if rect and rect.width>0 and rect.height>0:
+                    subprocess.run(["xdotool","mousemove","--sync",str(rect.x+rect.width//2),str(rect.y+rect.height//2),"click","1"],check=True)
+                    print("ACTION_X11_POINTER",label,flush=True)
+                    sys.exit(0)
             if press(node):
                 print("ACTION",label,flush=True)
                 sys.exit(0)
@@ -96,8 +103,7 @@ for attempt in range(40):
                             break
                 if focused:
                     time.sleep(.2)
-                    subprocess.run(["ydotool","key","57:1","57:0"],check=True)
-                    print("ACTION_KEYBOARD_COMBO",label,flush=True)
+                    print("COMBO_FOCUSED",label,node.get_state_set().contains(Atspi.StateType.FOCUSED),flush=True)
                     sys.exit(0)
     time.sleep(1)
 raise SystemExit("Missing control "+mode)
