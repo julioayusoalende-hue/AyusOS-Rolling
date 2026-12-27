@@ -41,6 +41,10 @@ cat >>/etc/pacman.conf <<'CONF'
 SigLevel = PackageRequired DatabaseRequired TrustedOnly
 Server = file:///probe
 CONF
+# New Arch CUPS ships cupsd non-readable by ordinary users. Copy the
+# already installed binary as root into this disposable test build directory,
+# not changing the original service executable or its permissions.
+install -m755 -o tester -g tester /usr/bin/cupsd /home/tester/probe/lab-cupsd-source
 for version in 1 2; do
     cat >/home/tester/probe/PKGBUILD <<PKG
 pkgname=ayusos-software-probe
@@ -49,7 +53,7 @@ pkgrel=1
 arch=(any)
 license=(MIT)
 package() {
-    install -Dm755 /usr/bin/cupsd "\$pkgdir/usr/bin/lab-cupsd"
+    install -Dm755 "\$startdir/lab-cupsd-source" "\$pkgdir/usr/bin/lab-cupsd"
     echo '$version' >>"\$pkgdir/usr/bin/lab-cupsd"
     install -d "\$pkgdir/opt/ayusos-test"
     echo '$version' >"\$pkgdir/opt/ayusos-test/value"
