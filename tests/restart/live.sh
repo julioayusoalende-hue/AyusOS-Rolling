@@ -93,7 +93,9 @@ gpg --batch --dearmor <key.asc > /tmp/ayusos.gpg
 cmp /tmp/ayusos.gpg "$root/usr/lib/ayusos-control-center/key.gpg"
 install -Dm644 /tmp/ayusos.gpg "$root/usr/share/pacman/keyrings/ayusos.gpg"
 install -Dm644 "$root/usr/lib/ayusos-control-center/ayusos.conf" "$root/etc/pacman.d/ayusos.conf"
-cp /tmp/original.conf "$root/etc/pacman.conf"
+# The installed system must use the exact official HTTPS server that Doctor
+# validates. Only pacstrap uses pinned local signed mirror files.
+sed '/^\[ayusos\]$/,+2c Include = /etc/pacman.d/ayusos.conf' /tmp/original.conf > "$root/etc/pacman.conf"
 install -d "$root/opt/ayusos-lab-repositories"
 cp -a /opt/ayusos-lab-repositories/. "$root/opt/ayusos-lab-repositories/"
 cp /etc/pacman.d/{mirrorlist,cachyos-mirrorlist} "$root/etc/pacman.d/"

@@ -1,6 +1,15 @@
 #!/bin/bash
 # Disposable guest only. Sign two versions with a fresh, guest-only key.
 set -Eeuox pipefail
+lab_pacman(){
+    local attempt
+    for attempt in 1 2 3; do
+        if pacman "$@" 2>&1 | tee /tmp/lab-pacman.log; then return 0; fi
+        if [[ $attempt == 3 ]] || ! grep -Eq 'failed retrieving file.*(503|502|504|timed out|Could not resolve)' /tmp/lab-pacman.log; then return 1; fi
+        sleep $((attempt * 8))
+    done
+    return 1
+}
 grep -q 'labfs=' /proc/cmdline
 systemd-detect-virt --vm
 test "$(cat /etc/hostname)" = ayus-lab
@@ -23,7 +32,7 @@ test "$(grep -c '517604663610001$' /root/stable)" = 5
 sha256sum /usr/lib/arch-update/arch-update-tray /usr/bin/cachyos-pi > /root/previous-software
 test -f /etc/snapper/configs/root || snapper -c root create-config /
 snapper create --print-number --description stable > /boot/stable-id
-sed -i '/^\[ayusos\]/i[migration]\nSigLevel = PackageRequired DatabaseRequired TrustedOnly\nServer = file:///probe' /etc/pacman.conf
+sed -i '/^Include = \/etc\/pacman.d\/ayusos.conf$/i[migration]\nSigLevel = PackageRequired DatabaseRequired TrustedOnly\nServer = file:///probe' /etc/pacman.conf
 exit 0
 fi
 test ! -e /run/ayusos-software-migrated
@@ -64,7 +73,7 @@ PKG
     cp /home/tester/probe/"$archive" .
     gpg --batch --detach-sign "$archive"
     repo-add -s -k "$key" probe.db.tar.gz "$archive"
-    if [[ $version == 1 ]]; then pacman -Syu --noconfirm ayusos-software-probe; fi
+    if [[ $version == 1 ]]; then lab_pacman -Syu --noconfirm ayusos-software-probe; fi
 done
 test "$(cat /opt/ayusos-test/value)" = 1
 runuser -u tester -- /usr/bin/ayusos-software-plan >/tmp/proposal

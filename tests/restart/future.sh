@@ -1,5 +1,14 @@
 #!/bin/bash
 set -Eeuo pipefail
+lab_pacman(){
+    local attempt
+    for attempt in 1 2 3; do
+        if pacman "$@" 2>&1 | tee /tmp/lab-pacman.log; then return 0; fi
+        if [[ $attempt == 3 ]] || ! grep -Eq 'failed retrieving file.*(503|502|504|timed out|Could not resolve)' /tmp/lab-pacman.log; then return 1; fi
+        sleep $((attempt * 8))
+    done
+    return 1
+}
 systemd-detect-virt --vm
 test "$(cat /etc/hostname)" = ayus-lab
 cd /probe
@@ -36,16 +45,18 @@ Server = file:///probe/future
 CONF
 new lab-security 1 ''
 new lab-consumer 1 "depends=('cachyos-packageinstaller>=2.1.0-1')"
-pacman -Syu --noconfirm lab-security lab-consumer
+lab_pacman -Syu --noconfirm lab-security lab-consumer
 new cachyos-packageinstaller 99 ''
 new cachy-update 99 ''
 new lab-security 2 ''
-pacman -Syu --noconfirm
+lab_pacman -Syu --noconfirm
 pacman -Q lab-security | grep '2-1'
 sha256sum -c /tmp/binaries
 new lab-consumer 2 "depends=('cachyos-packageinstaller>=99' 'cachy-update>=99')"
 new lab-security 3 ''
-if pacman -Syu --noconfirm; then exit 1; fi
+if pacman -Syu --noconfirm >/tmp/future-denied.log 2>&1; then exit 1; fi
+cat /tmp/future-denied.log
+grep -Ei 'conflicting dependencies|unresolvable package conflicts|failed to run transaction hooks' /tmp/future-denied.log
 pacman -Q lab-security | grep '2-1'
 pacman -Q lab-consumer | grep '1-1'
 if pacman -Qq | grep -Ex 'cachyos-packageinstaller|cachy-update'; then exit 1; fi

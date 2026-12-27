@@ -1,5 +1,14 @@
 #!/bin/bash
 set -Eeuo pipefail
+lab_pacman(){
+    local attempt
+    for attempt in 1 2 3; do
+        if pacman "$@" 2>&1 | tee /tmp/lab-pacman.log; then return 0; fi
+        if [[ $attempt == 3 ]] || ! grep -Eq 'failed retrieving file.*(503|502|504|timed out|Could not resolve)' /tmp/lab-pacman.log; then return 1; fi
+        sleep $((attempt * 8))
+    done
+    return 1
+}
 trap 'echo "GUEST_ERROR $LINENO"; tail -10 /run/input-log || :; journalctl -b -u polkit --no-pager | tail -15; tail -3 /home/tester/.local/state/arch-update/historial; tail -60 /run/desktop/output || true; journalctl -b -u getty@tty1 --no-pager | tail -25' ERR
 test "$(cat /etc/hostname)" = ayus-lab
 grep -q labfs=btrfs /proc/cmdline
@@ -67,7 +76,7 @@ if [[ ! -f /root/migration ]]; then
     for i in {1..80}; do test ! -e /run/desktop/done && test ! -e /run/desktop/ready || break; sleep 1; done
     test -e /run/desktop/ready
     systemctl --user -M 1000@.host show arch-update.timer -p ActiveState -p Unit || :
-    pacman -Syu --noconfirm
+    lab_pacman -Syu --noconfirm
     test -e /run/ayusos-software-migrated
     test ! -e /usr/share/arch-update/lib/check_updates.sh
     test "$(readlink -f /usr/lib/arch-update/arch-update-tray)" = /usr/bin/ayusos-software-tray

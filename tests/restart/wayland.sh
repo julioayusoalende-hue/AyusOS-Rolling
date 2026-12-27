@@ -161,7 +161,19 @@ stamp=$(head -1 "$last")
 /usr/lib/ayusos/software-schedule automatic
 test "$stamp" = "$(head -1 "$last")"
 echo OVERDUE_ONCE
-python -I /usr/lib/ayusos/software-preflight.py >report
+for attempt in 1 2 3; do
+    python -I /usr/lib/ayusos/software-preflight.py >report
+    python - <<'PY'
+import json
+r=json.load(open('report'))
+print("PREFLIGHT_GATES", {k:(v.get("state"), v.get("reason",v.get("message",""))) for k,v in r.items() if isinstance(v,dict)},flush=True)
+PY
+    if python -c 'import json; r=json.load(open("report")); assert r["doctor"]["state"]=="clear" and r["repository_plan"]["state"]=="ready"'; then
+        break
+    fi
+    if [[ $attempt == 3 ]] || ! grep -Eq 'no se pudo descargar|503|502|504|timed out' report; then false; fi
+    sleep $((attempt * 6))
+done
 digest=$(python - <<'PY'
 import json
 r=json.load(open('report'))
