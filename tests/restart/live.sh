@@ -98,7 +98,7 @@ install -d "$root/opt/ayusos-lab-repositories"
 cp -a /opt/ayusos-lab-repositories/. "$root/opt/ayusos-lab-repositories/"
 cp /etc/pacman.d/{mirrorlist,cachyos-mirrorlist} "$root/etc/pacman.d/"
 cp iso-guest.sh "$root/root/guest.sh"
-cp center.py wayland.sh fixture.sh future.sh "$root/root/"
+cp center.py wayland.sh fixture.sh future.sh diagnose.py fixed_schedule.py "$root/root/"
 echo 'ayus-lab' > "$root/etc/hostname"
 
 cat > "$root/etc/systemd/network/10-lab.network" <<'NET'

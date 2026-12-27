@@ -45,7 +45,7 @@ ydotoold --socket-path=/run/lab-input --socket-own="$(id -u tester):$(id -g test
 install -m600 -o tester /dev/null /run/desktop/credential
 openssl rand -hex 18 | tr -d "\n" >/run/desktop/credential
 { printf "tester:"; cat /run/desktop/credential; echo; } | chpasswd
-install -m755 /root/{center.py,wayland.sh} /run/desktop
+install -m755 /root/{center.py,wayland.sh,diagnose.py,fixed_schedule.py} /run/desktop
 mkdir -p /run/systemd/system/getty@tty1.service.d
 cat >/run/systemd/system/getty@tty1.service.d/test.conf <<'UNIT'
 [Service]
@@ -77,7 +77,11 @@ if [[ ! -f /root/migration ]]; then
     cat /proc/sys/kernel/random/boot_id >/root/migration
     touch /run/upgraded
     for i in {1..160}; do
-        if test -e /run/desktop/done; then journalctl -b --no-pager | grep -i migration | tail; false; fi
+        if test -e /run/desktop/done; then
+            cat /run/desktop/output
+            grep -Fxq TIMER_DIAG_COMPLETE /run/desktop/output
+            exit 0
+        fi
         sleep 1
     done
     exit 1
