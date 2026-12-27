@@ -1,0 +1,142 @@
+name: Publicación única estable · cinco paquetes exactos
+on:
+  push:
+    branches: [ci/promote-stable-52025807590]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ayusos-pacman-repository
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'julioayusoalende-hue/AyusOS-Rolling' && github.ref == 'refs/heads/ci/promote-stable-52025807590'
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    permissions:
+      contents: write
+      actions: read
+    env:
+      stable: 910ca02ade84789579da90ae65d36c302a6de2f4
+      source_sha: 0bccb333e0876084c125e080d6ef7aa69198c8ba
+      publisher_sha: 63625e638e5b945ca87e47c8d53aed746eed7d92
+      fingerprint: 6CE1E4751A400903E43BE89C57F5D9D9BB75A13D
+      pub: source/branding/packages/ayusos.asc
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: pacman -Syu --needed --noconfirm git gnupg python curl
+      - uses: actions/checkout@v6
+        with:
+          path: policy
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: julioayusoalende-hue/AyusOS-Linux
+          ref: 0bccb333e0876084c125e080d6ef7aa69198c8ba
+          path: source
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          path: publisher
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52025807590
+          artifact-ids: 17942673339
+          merge-multiple: true
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verificar pruebas exactas, procedencia y estado de las ramas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          for id in 52025807590 52028309510; do
+            curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runs/$id" >"$id.json"
+          done
+          curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runs/52025807590/artifacts" >artifact.json
+          python - <<'PY'
+          import json
+          for ident,sha in ((52025807590,"28c6589a340d71194dfa4a26fd79d1bb2b86c202"),(52028309510,"660f246f65cd624a7eff980441ebd168e6eab3a4")):
+              run=json.load(open(str(ident)+".json"))
+              assert run["id"]==ident and run["head_sha"]==sha and run["status"]=="completed" and run["conclusion"]=="success"
+          a=next(row for row in json.load(open("artifact.json"))["artifacts"] if row["id"]==17942673339)
+          assert a["id"]==17942673339 and a["workflow_run"]["id"]==52025807590 and a["digest"]=="sha256:93a2101cbccdc84c38152fad3d4432c721ec3e589d59233f8ae6ca5331bd1ccd" and not a["expired"]
+          PY
+          (cd candidate && sha256sum -c ../policy/scripts/final-five-52025807590.sha256)
+          test "$(find candidate -type f | wc -l)" = 7
+          test -z "$(find candidate -type l)"
+          test "$(head -1 candidate/input.lock)" = "$source_sha"
+          grep -Fq '|af1897842088f4cbdf5ababbcad632b4714ef9a9' candidate/input.lock
+          test "$(git -C source rev-parse HEAD)" = "$source_sha"
+          test "$(git ls-remote https://github.com/julioayusoalende-hue/AyusOS-Linux.git refs/heads/feature/ayusos-cachyos-kde | cut -f1)" = "$source_sha"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/publisher"
+          test "$(git -C publisher ls-remote origin refs/heads/main | cut -f1)" = "$publisher_sha"
+          test "$(git -C publisher ls-remote origin refs/heads/pacman-repo | cut -f1)" = "$stable"
+          git -C publisher config remote.origin.promisor true
+          git -C publisher config remote.origin.partialclonefilter blob:none
+          git -C publisher fetch --depth 1 --filter=blob:none origin refs/heads/pacman-repo
+          test "$(git -C publisher rev-parse FETCH_HEAD)" = "$stable"
+          git -C publisher ls-tree -r --name-only "$stable" > prior-paths
+          mkdir signed
+          fetch() { git -C publisher cat-file blob "$stable:x86_64/$1" >"signed/$1"; }
+          gpg --dearmor <"$pub" >public.gpg
+          for f in ayusos.db ayusos.files; do
+            fetch "$f"
+            fetch "$f.sig"
+            gpgv --keyring "$PWD/public.gpg" "signed/$f.sig" "signed/$f"
+          done
+          for f in $(bsdtar -xOf signed/ayusos.db '*/desc' | awk '/^%FILENAME%$/{getline;print}'); do
+            [[ $f =~ ^[A-Za-z0-9._+-]+\.pkg\.tar\.zst$ ]]
+            fetch "$f"
+            fetch "$f.sig"
+          done
+          (cd signed && sha256sum *.pkg.tar.zst *.pkg.tar.zst.sig > ../previous-packages.sha256)
+          bash policy/scripts/verify-repo-inputs.sh candidate signed "$pub" "$fingerprint"
+          for f in candidate/*.pkg.tar.zst; do
+            if grep -Fx -e "x86_64/${f##*/}" -e "x86_64/${f##*/}.sig" prior-paths; then exit 1; fi
+            read -r n v < <(pacman -Qp "$f")
+            read -r old prev < <(pacman -Qp signed/"$n"-*.pkg.tar.zst)
+            test "$old" = "$n"
+            test "$(vercmp "$v" "$prev")" = 1
+            echo "$n $prev -> $v"
+          done
+      - name: Firmar exclusivamente los paquetes ya validados
+        env:
+          AYUSOS_SIGNING_SUBKEY: ${{ secrets.AYUSOS_SIGNING_SUBKEY }}
+          AYUSOS_SIGNING_PASSPHRASE: ${{ secrets.AYUSOS_SIGNING_PASSPHRASE }}
+        run: bash policy/scripts/sign-protected.sh candidate signed "$pub"
+      - name: Verificar firmas, preservar historial y publicar un único commit
+        run: |
+          set -Eeuo pipefail
+          bash policy/scripts/verify-repo-inputs.sh candidate signed "$pub" "$fingerprint"
+          (cd signed && sha256sum -c ../previous-packages.sha256)
+          cp candidate/input.lock signed/input.lock
+          (cd signed && sha256sum -c ../policy/scripts/final-five-52025807590.sha256)
+          for package in candidate/*.pkg.tar.zst; do
+            gpgv --keyring "$PWD/public.gpg" "signed/${package##*/}.sig" "signed/${package##*/}"
+          done
+          for file in ayusos.db ayusos.files; do gpgv --keyring "$PWD/public.gpg" "signed/$file.sig" "signed/$file"; done
+          git -C publisher read-tree "$stable"
+          expected=$(mktemp)
+          add() {
+            local name=$1 hash
+            hash=$(git -C publisher hash-object -w "$PWD/signed/$name")
+            git -C publisher update-index --add --cacheinfo "100644,$hash,x86_64/$name"
+            printf 'x86_64/%s\n' "$name" >>"$expected"
+          }
+          for package in candidate/*.pkg.tar.zst; do
+            name=${package##*/}
+            add "$name"
+            add "$name.sig"
+          done
+          for file in ayusos.db ayusos.db.sig ayusos.files ayusos.files.sig input.lock; do add "$file"; done
+          tree=$(git -C publisher write-tree)
+          target=$(git -C publisher -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit-tree "$tree" -p "$stable" -m 'AyusOS Software · actualización estable validada 52025807590')
+          diff -u <(sort "$expected") <(git -C publisher diff-tree --no-commit-id --name-only -r "$stable" "$target" | sort)
+          test "$(git -C publisher diff-tree --no-commit-id --diff-filter=D --name-only -r "$stable" "$target" | wc -l)" = 0
+          test "$(git -C publisher ls-remote origin refs/heads/pacman-repo | cut -f1)" = "$stable"
+          git -C publisher push origin "$target:refs/heads/pacman-repo"
+          test "$(git -C publisher ls-remote origin refs/heads/pacman-repo | cut -f1)" = "$target"
+          echo "STABLE_EXACT_FIVE_PUBLISHED $target"
