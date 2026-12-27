@@ -109,7 +109,7 @@ El nuevo centro de software sustituye la experiencia de AyusOS Update. Al actual
 
 ## AyusOS Rolling y AyusOS Debian
 
-| | AyusOS Rolling Release | AyusOS Linux 2.0 |
+| | AyusOS Rolling Release | AyusOS Linux 2.0.1 |
 | --- | --- | --- |
 | Base | Arch Linux con el conjunto de paquetes de CachyOS | Debian 13 «trixie» estable |
 | Actualizaciones | Continuas con pacman | Actualizaciones de Debian estable con APT |
@@ -118,7 +118,7 @@ El nuevo centro de software sustituye la experiencia de AyusOS Update. Al actual
 | Aspecto | Paleta teal, Papirus Dark, Cumbre de Jade y parejas claro/oscuro | Personalización de GNOME y colección de fondos de AyusOS |
 | Prueba e instalación | Sesión Live con Calamares y opciones de gestor de arranque | Sesión Live GNOME con Calamares |
 
-[AyusOS Linux 2.0, edición Debian](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0)
+[AyusOS Linux 2.0.1, edición Debian](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0.1)
 
 Ediciones anteriores · [1.5 estable](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.5) · [1.0 estable](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.0) · [1.0 BETA1 en GitHub](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.0-beta1) · [ISO de 1.0 BETA1 en SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/rolling/1.0-beta1/ayusos-rolling-1.0-beta1-x86_64.iso)
 
