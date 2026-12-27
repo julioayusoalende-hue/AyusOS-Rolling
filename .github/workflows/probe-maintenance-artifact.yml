@@ -1,0 +1,23 @@
+name: Comprobar transferencia del candidato de mantenimiento
+on:
+  push:
+    branches: [ci/probe-maintenance-artifact]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          repository: julioayusoalende-hue/AyusOS-Linux
+          run-id: 52075019299
+          artifact-ids: 17961618885
+          merge-multiple: true
+          github-token: ${{ github.token }}
+          path: final
+      - run: |
+          set -Eeuo pipefail
+          printf '%s  %s\n' c63c15f222e8ee6f42fd8eb4148b84ac95d0b89901a341fd4ce7e6b5c540ae1a final/ayusos-control-center-1.0.0-10.520750192990001-x86_64.pkg.tar.zst | sha256sum -c
+          echo MAINTENANCE_CROSS_REPO_ARTIFACT_PASS
