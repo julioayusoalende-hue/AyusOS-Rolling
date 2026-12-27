@@ -31,24 +31,47 @@ while read -r hash f; do
         gpgv --keyring "$PWD/public.gpg" "verified/$f.sig" "verified/$f"
     fi
 done < scripts/final-five-52045968193.sha256
-# Check that signatures of the four unchanged packages are byte-identical.
+# GitHub Raw was returning repeated HTTP 503 for historical signatures.
+# Compare the immutable Git object IDs for all unchanged public signed
+# files; their current exact bytes and official signatures were checked
+# above. Export the old signed snapshot from Git objects for the
+# initial installation, then update from the real public HTTPS channel.
+git init -q --bare prior.git
+git -C prior.git remote add origin "$repo"
+git -C prior.git config remote.origin.promisor true
+git -C prior.git config remote.origin.partialclonefilter blob:none
+git -C prior.git fetch --depth 1 --filter=blob:none origin "$previous" "$current"
+mkdir prior
 for f in verified/*.pkg.tar.zst; do
     name=${f##*/}
     if [[ $name != ayusos-apps-* ]]; then
-        curl -fsSL --retry 5 "$base/$previous/x86_64/$name.sig" | cmp - "$f.sig"
-        curl -fsSL --retry 5 "$base/$previous/x86_64/$name" | sha256sum | grep -Fx "$(sha256sum "$f" | cut -d' ' -f1)  -"
+        for suffix in "" ".sig"; do
+            old=$(git -C prior.git rev-parse "$previous:x86_64/$name$suffix")
+            new=$(git -C prior.git rev-parse "$current:x86_64/$name$suffix")
+            test "$old" = "$new"
+        done
     fi
+done
+fetch_prior(){ git -C prior.git cat-file blob "$previous:x86_64/$1" >"prior/$1"; }
+for f in ayusos.db ayusos.db.sig ayusos.files ayusos.files.sig; do fetch_prior "$f"; done
+for f in ayusos.db ayusos.files; do gpgv --keyring "$PWD/public.gpg" "prior/$f.sig" "prior/$f"; done
+for f in $(bsdtar -xOf prior/ayusos.db '*/desc' | awk '/^%FILENAME%$/{getline;print}'); do
+    [[ $f =~ ^[A-Za-z0-9._+-]+\.pkg\.tar\.zst$ ]]
+    fetch_prior "$f"
+    fetch_prior "$f.sig"
+    gpgv --keyring "$PWD/public.gpg" "prior/$f.sig" "prior/$f"
 done
 curl -fsSL --retry 5 "$base/$current/x86_64/input.lock" > verified/input.lock
 test "$(head -1 verified/input.lock)" = a0f8d898fcd78eaa2eb502c6fb35869f92799181
 grep -Fq '|e9eb65c3049824561e7068f96cd9f4db06a423bf' verified/input.lock
-# Real Pacman upgrade using public URL, no bypass of validation.
-sed -i '/^\[cachyos\]$/i[ayusos]\nSigLevel = PackageRequired DatabaseRequired TrustedOnly\nServer = '"$base/$previous"'/x86_64\n' /etc/pacman.conf
+# Real Pacman update from official signed prior exact packages; the new
+# transaction uses the actual public stable HTTPS repository.
+sed -i '/^\[cachyos\]$/i[ayusos]\nSigLevel = PackageRequired DatabaseRequired TrustedOnly\nServer = file://'"$PWD"'/prior\n' /etc/pacman.conf
 retry(){ for i in 1 2 3; do "$@" && return 0; sleep 8; done; return 1; }
 retry pacman -Syu --noconfirm "${names[@]/#/ayusos/}"
 pacman -Q "${names[@]}" | tee original
 test "$(grep -c '520312642450001
-sed -i "s@$base/$previous/x86_64@$base/pacman-repo/x86_64@" /etc/pacman.conf
+sed -i "s@file://$PWD/prior@$base/pacman-repo/x86_64@" /etc/pacman.conf
 retry pacman -Syu --noconfirm
 pacman -Q "${names[@]}" | tee upgraded
 test "$(grep -c '520312642450001
