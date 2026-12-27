@@ -1,0 +1,30 @@
+name: Verificar actualización estable pública · cinco paquetes exactos
+on:
+  push:
+    branches: [ci/verify-stable-52031264245]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: julioayusoalende-hue/AyusOS-Linux
+          ref: 733f98c7e2c2ddecd2530371458e22105c54bed5
+          path: source
+          persist-credentials: false
+      - name: Validar actualización pública con firmas obligatorias
+        shell: bash
+        run: |
+          pacman-key --init
+          pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
+          pacman-key --lsign-key F3B607488DB35A47
+          sed -i '/^\[options\]/a DisableSandboxNetwork' /etc/pacman.conf
+          sed -i '/^\[core\]$/i[cachyos]\nServer = https://mirror.cachyos.org/repo/$arch/$repo\n' /etc/pacman.conf
+          pacman -Syu --noconfirm --needed curl git gnupg
+          bash scripts/check-final-stable.sh
