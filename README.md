@@ -51,9 +51,9 @@ Abre **AyusOS Herramientas → AyusOS Control Center**. Pulsa **Ctrl+F** para bu
 
 ### AyusOS Software
 
-> **Disponible en estable · AyusOS Software 0.1.0**
+> **Disponible en estable · AyusOS Software 0.1.1**
 
-El nuevo centro de software sustituye la experiencia de AyusOS Update. Al actualizar, la migración conserva las preferencias y el historial de la herramienta anterior. Se ofrece reiniciar una vez para activar el nuevo comprobador y la bandeja sin duplicados; puedes aplazarlo.
+El nuevo centro de software sustituye la experiencia de AyusOS Update. La versión 0.1.1 completa la identidad propia (portada, logotipo, categorías en español, etiqueta Base con origen real en los detalles) y corrige avisos durante la transición desde el actualizador anterior. Al actualizar, la migración conserva las preferencias y el historial de la herramienta anterior. Se ofrece reiniciar una vez para activar el nuevo comprobador y la bandeja sin duplicados; puedes aplazarlo.
 
 - **Actualizaciones:** abre AyusOS Software, consulta los paquetes de Pacman, AUR y Flatpak y pulsa **Actualizar todo**. Normalmente solo necesitarás aceptar la propuesta. Se mantienen los permisos, las firmas y las revisiones de recetas AUR cuando corresponden.
 - **Comprobaciones automáticas:** la bandeja consulta novedades por defecto cada tres horas y a los dos minutos de iniciar sesión. Puedes elegir 1, 3, 6, 12 o 24 horas, o desactivarlas. Una consulta vencida se recupera al volver a iniciar sesión; comprobar no significa instalar automáticamente.
@@ -61,7 +61,7 @@ El nuevo centro de software sustituye la experiencia de AyusOS Update. Al actual
 - **Mantenimiento separado:** revisa la caché, dependencias huérfanas y componentes Flatpak sin uso desde Mantenimiento; las retiradas se comprueban y requieren confirmación.
 - **Fork propio:** el centro de software no se reemplaza automáticamente por el de CachyOS. Seleccionamos y verificamos sus mejoras antes de incorporarlas a nuestra versión.
 
-[Proyecto AyusOS Software](https://github.com/julioayusoalende-hue/AyusOS-Software) · [Guía de AyusOS Rolling](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Rolling) · [Validación de los cinco paquetes](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/52031264245) · [Prueba de migración, reinicios y recuperación](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/52037959165)
+[Proyecto AyusOS Software](https://github.com/julioayusoalende-hue/AyusOS-Software) · [Guía de AyusOS Rolling](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Rolling) · [Validación de la 0.1.1](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/52045968193) · [Prueba de migración, reinicios y recuperación](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/52037959165)
 
 ### AyusOS Doctor y actualizaciones
 
