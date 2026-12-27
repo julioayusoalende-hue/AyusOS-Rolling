@@ -72,10 +72,6 @@ if [[ ! -f /root/migration ]]; then
         test "$(pacman -Qp "$package")" = "$(pacman -Q "$(pacman -Qpq "$package")")"
     done
     echo EXACT_FIVE_INSTALLED
-    # Diagnostic only: this disposable VM tests the verified correction before
-    # the complete corrected package set finishes building. Not a publication gate.
-    install -m755 /root/fixed_schedule.py /usr/lib/ayusos/software-schedule
-    echo TEMPORARY_LAB_SCHEDULE_CORRECTION
     journalctl -b --no-pager -u user@1000.service | grep -i migration || :
     systemctl --user -M 1000@.host status ayusos-migration.service --no-pager || :
     cat /proc/sys/kernel/random/boot_id >/root/migration

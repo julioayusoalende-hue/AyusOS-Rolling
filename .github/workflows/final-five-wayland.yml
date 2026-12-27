@@ -1,11 +1,11 @@
-name: Flujo completo preliminar con corrección de temporizador (solo laboratorio)
+name: Cinco paquetes exactos Software 0.1.0 · migración Wayland y recuperación
 on:
   push:
-    branches: [ci/dot-final-flow-4b5a98e]
+    branches: [ci/dot-final-five-wayland-4b5a98e]
 permissions:
   contents: read
   actions: read
-concurrency: dot-final-flow-4b5a98e
+concurrency: dot-final-five-wayland-4b5a98e
 jobs:
   guest:
     runs-on: ubuntu-24.04
@@ -17,14 +17,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: julioayusoalende-hue/AyusOS-Linux
-          ref: 0bccb333e0876084c125e080d6ef7aa69198c8ba
+          ref: 733f98c7e2c2ddecd2530371458e22105c54bed5
           path: linux
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 52025807590
-          name: offline-five-52025807590-1
+          run-id: 52031264245
+          name: offline-five-52031264245-1
           path: packages
       - name: Validar bytes exactos y preparar repositorio estable firmado local
         run: |
