@@ -23,6 +23,7 @@ if [[ $mode != published ]]; then
     pacman-key --lsign-key "$key"
     for pkg in out/*.zst; do gpg --batch --detach-sign "$pkg"; done
     cp out/*.zst* .
+    for f in published/*.zst; do [[ $f = published/ayusos-apps-* ]] || cp "$f" "$f.sig" .; done
     repo-add -s -k "$key" migration.db.tar.gz *.zst
 else
     cp published/*.zst* .

@@ -7,6 +7,7 @@ useradd -m builder
 cd /home/builder
 mkdir -p stage/apps
 bsdtar -C stage/apps -xf /published/ayusos-apps-*.pkg.tar.zst
+unlink stage/apps/usr/share/arch-update/lib/review.py
 cp stage/apps/.PKGINFO original
 mv stage/apps/.INSTALL ayusos-apps.install
 python - <<'PY'
@@ -27,7 +28,7 @@ recipe=recipe.replace('pkgname=(ayusos-apps ayusos-branding)','pkgname=ayusos-ap
 Path('PKGBUILD').write_text(recipe)
 PY
 chown -R builder /home/builder /out
-runuser -u builder -- env AYUSOS_PACKAGE_VERSION=2026.12.27.3 AYUSOS_PACKAGE_STAGE="$PWD/stage" PKGDEST=/out makepkg --nodeps --noconfirm
+runuser -u builder -- env AYUSOS_PACKAGE_VERSION=2026.12.27.5 AYUSOS_PACKAGE_STAGE="$PWD/stage" PKGDEST=/out makepkg --nodeps --noconfirm
 mkdir check
 bsdtar -C check -xf /out/ayusos-apps*.zst
 bash /source/tests/legacy-review.sh check
@@ -40,10 +41,12 @@ def manifest(root):
             for n in ['usr','etc'] for f in (root/n).rglob('*') if f.is_symlink() or f.is_file()}
 a,b=map(manifest,map(Path,['stage/apps','check']))
 assert b.pop('usr/share/arch-update/lib/review.py')==Path('../../../lib/ayusos/software-review.py')
+for script in ("transition","orphan_packages","flatpak_unused_packages","packages_cache","pacnew_files","kernel_reboot","restart_services"):
+    b.pop("usr/share/arch-update/lib/"+script+".sh")
 assert a==b
 for key in ("depend","optdepend","provides","replaces","conflict"):
     def meta(p): return sorted(l for l in Path(p).read_text().splitlines() if l.startswith(key+" = "))
     assert meta("original")==meta("check/.PKGINFO"), key
 assert Path('ayusos-apps.install').read_bytes()==Path('check/.INSTALL').read_bytes()
-print('ONLY_REVIEW_LINK_ADDED')
+print('ONLY_TRANSITION_BRIDGE_ADDED')
 PY

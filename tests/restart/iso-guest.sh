@@ -87,7 +87,15 @@ if [[ ! -f /root/migration ]]; then
     mode=$(cat /probe/mode)
     state=/home/tester/.local/state/arch-update
     cat "$state/historial"
-    if [[ $mode == advanced ]]; then pacman -Q ayusos-apps; echo ADVANCED_RECORDED; exit 0; fi
+    if [[ $mode == advanced ]]; then
+        grep -F "LEGACY_EXIT 0" /run/desktop/terminal.log
+        ! grep -F "No such file" /run/desktop/terminal.log || exit 1
+        grep -F "Centro de Control → Revisiones" "$state/historial"
+        grep -F "/etc/pacman.conf.pacnew" "$state/pendientes.json"
+        sha256sum -c /root/config-before
+        for f in /probe/*.zst; do test "$(pacman -Qp "$f")" = "$(pacman -Q "$(pacman -Qpq "$f")")"; done
+        echo ADVANCED_RECORDED; exit 0
+    fi
     grep -Fx before "$state/historial"
     grep -F 'El proceso de actualización ha terminado sin errores.' "$state/historial"
     grep -F CANCEL_PASS /run/desktop/terminal.log
