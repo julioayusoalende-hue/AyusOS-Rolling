@@ -72,6 +72,7 @@ El nuevo centro de software sustituye la experiencia de AyusOS Update. La versi�
 - **Doctor** reúne diez comprobaciones. Revisa espacio, servicios, sesión, paquetes, arranque, núcleos y firmas. Detecta migraciones incompletas y permite revisar las reparaciones antes de aceptarlas.
 - **AyusOS Software** distingue en la bandeja si hay actualizaciones pendientes. Antes de actualizar comprueba el espacio de la raíz y de arranque, el bloqueo y la base de datos de Pacman y la firma del índice de AyusOS. El comando directo `pacman -Syu` conserva su comportamiento habitual.
 - **Repositorios y firmas** permite revisar los índices locales, verificarlos en línea y recuperar la configuración de AyusOS.
+- **Configuración pendiente** sustituye las antiguas revisiones avanzadas. AyusOS archiva automáticamente las propuestas idénticas que puede verificar durante una actualización. Cuando queda una diferencia, **Comprobar** refresca la lista, **Revisar** muestra una recomendación y **Conservar y archivar** guarda las dos versiones sin cambiar la configuración activa; puedes elegir **Más tarde**. Las propuestas que no se pueden validar permanecen pendientes. [Prueba real de Wayland, actualización, cancelación y recuperación](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52081779244).
 - **Núcleo de respaldo** ofrece una segunda opción de arranque si solo hay un núcleo. Prueba la alternativa al reiniciar. Una protección de Pacman impide retirar en una sola operación todos los núcleos Linux detectados.
 
 ### Mantenimiento y recuperación
