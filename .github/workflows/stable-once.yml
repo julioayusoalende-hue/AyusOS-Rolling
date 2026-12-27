@@ -52,13 +52,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -Eeuo pipefail
-          for id in 52031264245 52033369368; do
+          for id in 52031264245 52037959165; do
             curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runs/$id" >"$id.json"
           done
           curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runs/52031264245/artifacts" >artifact.json
           python - <<'PY'
           import json
-          for ident,sha in ((52031264245,"f47304abd34e8872488c3f9f5df9bd2e8260aefc"),(52033369368,"ded965bd6e74731c6e46b627689c758bfa79c500")):
+          for ident,sha in ((52031264245,"f47304abd34e8872488c3f9f5df9bd2e8260aefc"),(52037959165,"7ebf9b2addc534609e32f13c7b00b0448861d4a7")):
               run=json.load(open(str(ident)+".json"))
               assert run["id"]==ident and run["head_sha"]==sha and run["status"]=="completed" and run["conclusion"]=="success"
           a=next(row for row in json.load(open("artifact.json"))["artifacts"] if row["id"]==17944189136)
