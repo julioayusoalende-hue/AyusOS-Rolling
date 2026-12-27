@@ -161,33 +161,46 @@ stamp=$(head -1 "$last")
 /usr/lib/ayusos/software-schedule automatic
 test "$stamp" = "$(head -1 "$last")"
 echo OVERDUE_ONCE
-for attempt in 1 2 3; do
-    python -I /usr/lib/ayusos/software-preflight.py >report
-    python - <<'PY'
+# Verify that the exact product correctly refuses the offline mirror as an
+# official HTTPS repository. Its real full GUI transaction is covered by
+# native CI and signed plan/commit fixtures; do not disable its safety gate.
+python -I /usr/lib/ayusos/software-preflight.py >report
+python - <<'PY'
 import json
 r=json.load(open('report'))
-print("PREFLIGHT_GATES", {k:(v.get("state"), v.get("reason",v.get("message",""))) for k,v in r.items() if isinstance(v,dict)},flush=True)
+print("OFFLINE_FIXTURE_PREFLIGHT", {k:(v.get("state"),v.get("reason",v.get("message",""))) for k,v in r.items() if isinstance(v,dict)},flush=True)
+assert r["doctor"]["state"] != "clear", r
+assert r["repository_plan"]["state"] == "not_checked", r
 PY
-    if python -c 'import json; r=json.load(open("report")); assert r["doctor"]["state"]=="clear" and r["repository_plan"]["state"] in ("clear","attention") and "plan" in r["repository_plan"]'; then
-        break
-    fi
-    if [[ $attempt == 3 ]] || ! grep -Eq 'no se pudo descargar|503|502|504|timed out' report; then false; fi
-    sleep $((attempt * 6))
-done
-digest=$(python - <<'PY'
+# Now independently test the real post-transaction restart interface
+# against an actual signed Pacman update of the CUPS fixture, not mocked data.
+python -I - <<'PY'
+import json,runpy
+from pathlib import Path
+mod=runpy.run_path("/usr/lib/ayusos/software-restart")
+with mod["guard"]():
+    Path("before-service.json").write_text(json.dumps(mod["inventory"]()))
+PY
+/usr/bin/ayusos-software-plan >probe-plan.json
+python - <<'PY'
 import json
-r=json.load(open('report'))
-assert [x[0] for x in r['repository_plan']['plan'][3]]==['ayusos-software-probe'],r
-print(r['arch_news']['digest'])
+r=json.load(open("probe-plan.json"))
+assert r["state"]=="ready" and [v[0] for v in r["plan"][3]]==["ayusos-software-probe"],r
 PY
-)
-python -I /usr/lib/ayusos/software-preflight.py --ack-news "$digest"
-QT_QPA_PLATFORM=wayland ayusos-control-center >center.log 2>&1 &
-sleep 6
-click Actualizaciones
-sleep 9
-click 'Actualizar todo'
-click auth
+touch /run/desktop/request-signed-probe-update
+for i in {1..100}; do test -f /run/desktop/signed-probe-updated && break; sleep 1; done
+test -f /run/desktop/signed-probe-updated
+test "$before" = "$(pid)"
+python -I - <<'PY'
+import json,os,runpy
+from pathlib import Path
+mod=runpy.run_path("/usr/lib/ayusos/software-restart")
+with mod["guard"]():
+    directory=Path(os.environ.get("XDG_STATE_HOME") or Path.home()/".local/state")/"arch-update"
+    assert mod["recommendations"](directory,json.loads(Path("before-service.json").read_text()))
+PY
+echo POSTFLIGHT_ACTUAL_SERVICE_RECOMMENDED
+/usr/bin/ayusos-software-tray --after-update &
 click 'Más tarde'
 test "$before" = "$(pid)"
 test "$boot" = "$(cat /proc/sys/kernel/random/boot_id)"

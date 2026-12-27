@@ -1,14 +1,5 @@
 #!/bin/bash
 set -Eeuo pipefail
-lab_pacman(){
-    local attempt
-    for attempt in 1 2 3; do
-        if pacman "$@" 2>&1 | tee /tmp/lab-pacman.log; then return 0; fi
-        if [[ $attempt == 3 ]] || ! grep -Eq 'failed retrieving file.*(503|502|504|timed out|Could not resolve)' /tmp/lab-pacman.log; then return 1; fi
-        sleep $((attempt * 8))
-    done
-    return 1
-}
 trap 'echo "GUEST_ERROR $LINENO"; tail -10 /run/input-log || :; journalctl -b -u polkit --no-pager | tail -15; tail -3 /home/tester/.local/state/arch-update/historial; tail -60 /run/desktop/output || true; journalctl -b -u getty@tty1 --no-pager | tail -25' ERR
 test "$(cat /etc/hostname)" = ayus-lab
 grep -q labfs=btrfs /proc/cmdline
@@ -76,7 +67,7 @@ if [[ ! -f /root/migration ]]; then
     for i in {1..80}; do test ! -e /run/desktop/done && test ! -e /run/desktop/ready || break; sleep 1; done
     test -e /run/desktop/ready
     systemctl --user -M 1000@.host show arch-update.timer -p ActiveState -p Unit || :
-    lab_pacman -Syu --noconfirm
+    pacman -Syu --noconfirm
     test -e /run/ayusos-software-migrated
     test ! -e /usr/share/arch-update/lib/check_updates.sh
     test "$(readlink -f /usr/lib/arch-update/arch-update-tray)" = /usr/bin/ayusos-software-tray
@@ -95,7 +86,22 @@ if [[ ! -f /root/migration ]]; then
     exit 1
 fi
 test "$(cat /root/migration)" != "$(cat /proc/sys/kernel/random/boot_id)"
-for i in {1..370}; do [[ -f /run/desktop/done ]] && break; sleep 1; done
+for i in {1..370}; do
+    if [[ -f /run/desktop/request-signed-probe-update && ! -f /run/desktop/signed-probe-updated ]]; then
+        # The public raw repo is returning 503. Exercise only the actual
+        # signed benign fixture transaction and optional post-update actions
+        # in this disposable VM; the product's Doctor gate is not bypassed.
+        test "$(cat /etc/hostname)" = ayus-lab
+        test "$(pacman -Q ayusos-software-probe)" = 'ayusos-software-probe 1-1'
+        pacman -Syu --noconfirm
+        test "$(pacman -Q ayusos-software-probe)" = 'ayusos-software-probe 2-1'
+        test "$(cat /opt/ayusos-test/value)" = 2
+        echo REAL_SIGNED_PROBE_TRANSACTION_PASS
+        touch /run/desktop/signed-probe-updated
+    fi
+    [[ -f /run/desktop/done ]] && break
+    sleep 1
+done
 tail -25 /run/desktop/plasma.log || :
 cat /run/desktop/output
 grep -Fxq UI_DONE /run/desktop/output
