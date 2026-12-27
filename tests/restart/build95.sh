@@ -7,6 +7,7 @@ useradd -m builder
 cd /home/builder
 mkdir -p stage/apps
 bsdtar -C stage/apps -xf /published/ayusos-apps-*.pkg.tar.zst
+cp stage/apps/.PKGINFO original
 mv stage/apps/.INSTALL ayusos-apps.install
 python - <<'PY'
 from pathlib import Path
@@ -18,7 +19,7 @@ for key,field in [('depend','depends'),('optdepend','optdepends'),('provides','p
     if key=='depend':
         for v in ('ayusos-branding','ayusos-control-center>=1.0.0-9','libnotify'):
             vals.remove(v)
-    Path('stage/apps.'+field).write_text(''.join(v+'\\n' for v in vals))
+    Path('stage/apps.'+field).write_text(''.join(v+'\n' for v in vals))
 for name in ('.PKGINFO','.BUILDINFO','.MTREE'):
     (root/name).unlink()
 recipe=Path('/source/branding/packages/PKGBUILD').read_text().split('package_ayusos-branding()')[0]
@@ -26,7 +27,7 @@ recipe=recipe.replace('pkgname=(ayusos-apps ayusos-branding)','pkgname=ayusos-ap
 Path('PKGBUILD').write_text(recipe)
 PY
 chown -R builder /home/builder /out
-runuser -u builder -- env AYUSOS_PACKAGE_VERSION=2026.12.27.2 AYUSOS_PACKAGE_STAGE="$PWD/stage" PKGDEST=/out makepkg --nodeps --noconfirm
+runuser -u builder -- env AYUSOS_PACKAGE_VERSION=2026.12.27.3 AYUSOS_PACKAGE_STAGE="$PWD/stage" PKGDEST=/out makepkg --nodeps --noconfirm
 mkdir check
 bsdtar -C check -xf /out/ayusos-apps*.zst
 bash /source/tests/legacy-review.sh check
@@ -40,6 +41,9 @@ def manifest(root):
 a,b=map(manifest,map(Path,['stage/apps','check']))
 assert b.pop('usr/share/arch-update/lib/review.py')==Path('../../../lib/ayusos/software-review.py')
 assert a==b
+for key in ("depend","optdepend","provides","replaces","conflict"):
+    def meta(p): return sorted(l for l in Path(p).read_text().splitlines() if l.startswith(key+" = "))
+    assert meta("original")==meta("check/.PKGINFO"), key
 assert Path('ayusos-apps.install').read_bytes()==Path('check/.INSTALL').read_bytes()
 print('ONLY_REVIEW_LINK_ADDED')
 PY

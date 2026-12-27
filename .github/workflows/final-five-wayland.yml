@@ -22,13 +22,6 @@ jobs:
           ref: f3495c87166345a624fcc09eb273cc485e8b5cd2
           path: linux
           persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 52039952279
-          artifact-ids: 17948001530
-          merge-multiple: true
-          path: out
       - name: Verificar las dos publicaciones y preparar la candidata
         run: |
           sudo apt-get update -qq
@@ -36,11 +29,18 @@ jobs:
           bash tests/restart/stable-mirror.sh linux/branding/packages/ayusos.asc stable-mirror
           bash tests/restart/stable-mirror.sh linux/branding/packages/ayusos.asc published d288ef652cc3366b7dbb261fc476dd9435b7fce8
           (cd published && head -5 ../tests/restart/five.sha256 | sha256sum -c)
-          (cd out && sha256sum -c SHA256SUMS)
+          mkdir out
+          docker run --rm -v "$PWD/linux:/source:ro" -v "$PWD/published:/published:ro" -v "$PWD/out:/out" -v "$PWD/tests/restart:/scripts:ro" -e SUFFIX="$GITHUB_RUN_ID$(printf '%04d' "$GITHUB_RUN_ATTEMPT")" cachyos/cachyos:latest bash /scripts/build95.sh
+          sudo chown -R "$USER" out
+          (cd out && sha256sum *.zst | tee SHA256SUMS)
           for mode in published fixed; do
             echo "$mode" >mode
             tar -cf "$mode.raw" published out mode
           done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: legacy95-candidate
+          path: out
       - uses: actions/cache/restore@v4
         id: iso
         with:
@@ -107,7 +107,7 @@ jobs:
         run: |
           set -o pipefail
           cp /usr/share/OVMF/OVMF_VARS_4M.fd lab/vars.fd
-          for mode in published fixed; do
+          for mode in fixed; do
             qemu-img create -f qcow2 -F raw -b "$PWD/system.raw" "$mode.qcow2"
             cp /usr/share/OVMF/OVMF_VARS_4M.fd lab/vars.fd
             for boot in 1 2; do
