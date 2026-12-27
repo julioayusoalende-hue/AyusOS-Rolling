@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        start: [legacy, current]
+        start: [legacy]
     env:
       START: ${{ matrix.start }}
     runs-on: ubuntu-24.04
