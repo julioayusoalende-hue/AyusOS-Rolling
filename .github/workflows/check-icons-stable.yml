@@ -1,0 +1,30 @@
+name: Verificar actualización estable pública · AyusOS Icons · cuatro paquetes conservados
+on:
+  push:
+    branches: [ci/verify-icons-52234801784]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: julioayusoalende-hue/AyusOS-Linux
+          ref: a124b4f744e0cf86d04dbe5400e4ae4a46c6f533
+          path: source
+          persist-credentials: false
+      - name: Validar actualización pública con firmas obligatorias
+        shell: bash
+        run: |
+          pacman-key --init
+          pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
+          pacman-key --lsign-key F3B607488DB35A47
+          sed -i '/^\[options\]/a DisableSandboxNetwork' /etc/pacman.conf
+          sed -i '/^\[core\]$/i[cachyos]\nServer = https://mirror.cachyos.org/repo/$arch/$repo\n' /etc/pacman.conf
+          pacman -Syu --noconfirm --needed curl git gnupg python
+          bash scripts/check-icons-stable.sh
