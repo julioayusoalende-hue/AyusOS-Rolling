@@ -117,7 +117,7 @@ El nuevo centro de software sustituye la experiencia de AyusOS Update. La versi�
 | Actualizaciones | Continuas con pacman | Actualizaciones de Debian estable con APT |
 | Escritorio | KDE Plasma y Dolphin | GNOME y Archivos |
 | Aplicaciones de mantenimiento | Control Center, Doctor y Software | AiO Debian GUI |
-| Aspecto | Paleta teal, Papirus Dark, Cumbre de Jade y parejas claro/oscuro | Personalización de GNOME y colección de fondos de AyusOS |
+| Aspecto | Paleta teal, AyusOS Icons (herencia Papirus, por actualización), Cumbre de Jade y parejas claro/oscuro | Personalización de GNOME y colección de fondos de AyusOS |
 | Prueba e instalación | Sesión Live con Calamares y opciones de gestor de arranque | Sesión Live GNOME con Calamares |
 
 [AyusOS Linux 2.0.1, edición Debian](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0.1)
@@ -155,6 +155,7 @@ Guarda una copia externa de tus datos. La 2.0 exige un disco de al menos 24 GiB 
 - Plasma combina Papirus Dark con carpetas teal, Noto Sans a 11 puntos y el efecto Lámpara mágica. El tema global AyusOS Rolling permite recuperar la apariencia inicial.
 - **Aurora** coordina la pantalla de inicio de sesión, la paleta de Ghostty y el fondo compartido de GRUB y Limine. Se respetan las configuraciones personales de Ghostty.
 - **Avatares de AyusOS:** el paquete firmado de Branding incorpora el logo de Rolling como imagen predeterminada de las cuentas nuevas y las alternativas Hacker y Blasón. Elige cualquiera en **Ajustes del sistema → Usuarios**; las imágenes de las cuentas existentes se conservan. Disponible mediante actualización normal, sin reinstalar. [Pruebas de Plasma y actualización pública](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52229959120).
+- **AyusOS Icons (0.1.0):** colección propia con 60 diseños vectoriales, 262 nombres de icono y variantes clara y oscura. Incluye iconos de las aplicaciones predeterminadas (Firefox, Thunderbird, Ghostty, GIMP, LibreOffice y las demás), carpetas teal y los iconos oficiales de AyusOS. Hereda de Papirus sin modificarlo. Se instala con Branding mediante la actualización habitual; en instalaciones existentes se conserva el tema elegido. Puedes seleccionar **AyusOS Icons** o **AyusOS Icons Claro** en **Ajustes del sistema → Colores y temas → Iconos**. [Pruebas en Plasma](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52233811564) · [Código y documentación](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/a124b4f744e0cf86d04dbe5400e4ae4a46c6f533/branding/icon-theme).
 - Los fondos y los valores predeterminados de Fastfetch se actualizan por Pacman. Fastfetch da prioridad a `~/.config/fastfetch/config.jsonc`.
 
 ## Actualizar Limine Editor
