@@ -51,9 +51,11 @@ Abre **AyusOS Herramientas → AyusOS Control Center**. Pulsa **Ctrl+F** para bu
 
 ### AyusOS Software
 
-> **Disponible en estable · AyusOS Software 0.1.1**
+> **Disponible en estable · AyusOS Software 0.1.2**
 
 El nuevo centro de software sustituye la experiencia de AyusOS Update. La versión 0.1.1 completa la identidad propia (portada, logotipo, categorías en español, etiqueta Base con origen real en los detalles) y corrige avisos durante la transición desde el actualizador anterior. Al actualizar, la migración conserva las preferencias y el historial de la herramienta anterior. Se ofrece reiniciar una vez para activar el nuevo comprobador y la bandeja sin duplicados; puedes aplazarlo.
+
+La versión 0.1.2 inicia una comprobación al pulsar el icono de actualizaciones de la bandeja y abre directamente esa sección. Si ya hay una consulta o una operación en curso, no inicia una segunda búsqueda. También adopta el nuevo icono oficial de Software en Papirus Teal y AyusOS Icons, y requiere el Centro de Control 1.0.0-12 o posterior. Tras actualizar, cierra y vuelve a iniciar sesión para cargar la nueva bandeja.
 
 - **Actualizaciones:** abre AyusOS Software, consulta los paquetes de Pacman, AUR y Flatpak y pulsa **Actualizar todo**. Normalmente solo necesitarás aceptar la propuesta. Se mantienen los permisos, las firmas y las revisiones de recetas AUR cuando corresponden.
 - **Comprobaciones automáticas:** la bandeja consulta novedades por defecto cada tres horas y a los dos minutos de iniciar sesión. Puedes elegir 1, 3, 6, 12 o 24 horas, o desactivarlas. Una consulta vencida se recupera al volver a iniciar sesión; comprobar no significa instalar automáticamente.
@@ -61,7 +63,7 @@ El nuevo centro de software sustituye la experiencia de AyusOS Update. La versi�
 - **Mantenimiento separado:** usa **Realizar mantenimiento** para analizar y limpiar conjuntamente la caché, las dependencias huérfanas y los componentes Flatpak sin uso del usuario y del sistema, con una única confirmación de conjunto. También puedes hacerlo por separado.
 - **Fork propio:** el centro de software no se reemplaza automáticamente por el de CachyOS. Seleccionamos y verificamos sus mejoras antes de incorporarlas a nuestra versión.
 
-[Proyecto AyusOS Software](https://github.com/julioayusoalende-hue/AyusOS-Software) · [Guía de AyusOS Rolling](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Rolling) · [Validación de la 0.1.1](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/52045968193) · [Prueba de migración, reinicios y recuperación](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/52037959165)
+[Proyecto AyusOS Software](https://github.com/julioayusoalende-hue/AyusOS-Software) · [Guía de AyusOS Rolling](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Rolling) · [Validación de la 0.1.2](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52290334477) · [Publicación firmada](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/52296219089) · [Prueba de migración, reinicios y recuperación](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/52037959165)
 
 ### AyusOS Doctor y actualizaciones
 
