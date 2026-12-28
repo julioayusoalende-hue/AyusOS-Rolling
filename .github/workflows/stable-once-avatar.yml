@@ -103,6 +103,7 @@ jobs:
           for n in ayusos-control-center ayusos-apps limine-editor limine-snapper-sync; do
             cp signed/"$n"-*.pkg.tar.zst candidate/
           done
+          f=$(find final -type f -name 'ayusos-branding-2026.12.28.1-1.522299591200001-x86_64.pkg.tar.zst')
           cp "$f" candidate/
           sed '1s/.*/6fdfee785df8dc10de3decf9a0f1cf5058c86755/' signed/input.lock > candidate/input.lock
           bash policy/scripts/verify-repo-inputs.sh candidate signed "$pub" "$fingerprint"
