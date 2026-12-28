@@ -26,5 +26,5 @@ jobs:
           pacman-key --lsign-key F3B607488DB35A47
           sed -i '/^\[options\]/a DisableSandboxNetwork' /etc/pacman.conf
           sed -i '/^\[core\]$/i[cachyos]\nServer = https://mirror.cachyos.org/repo/$arch/$repo\n' /etc/pacman.conf
-          pacman -Syu --noconfirm --needed curl git gnupg python
+          pacman -Syu --noconfirm --needed curl git gnupg python python-pillow
           bash scripts/check-tray-012-stable.sh

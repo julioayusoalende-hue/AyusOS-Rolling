@@ -143,7 +143,20 @@ echo '6dc510fb95a2e9ced4d7985ffb01c9e000f3434e689b84fc023fbefabb2d6c3c  /etc/ske
 cmp /etc/skel/.face /usr/share/ayusos/avatars/default.png
 cmp /etc/skel/.face '/usr/share/plasma/avatars/ayusos/AyusOS Rolling.png'
 cmp source/branding/packages/avatar.png '/usr/share/plasma/avatars/ayusos/AyusOS Hacker.png'
-echo 'a2c44618c6ddfe27644b4d386a0c88aa6f23e72bfc1a8d529fa86265849f8601  /usr/share/plasma/avatars/ayusos/AyusOS Blason.png' | sha256sum -c -
+# PNG encoding may differ between builds; verify both *signed* exact bytes,
+# installed file equality and every decoded RGBA pixel against the prior avatar.
+bsdtar -xOf prior/ayusos-branding-*.pkg.tar.zst 'usr/share/plasma/avatars/ayusos/AyusOS Blason.png' > blason.previous.png
+echo 'a2c44618c6ddfe27644b4d386a0c88aa6f23e72bfc1a8d529fa86265849f8601  blason.previous.png' | sha256sum --strict -c -
+echo '1debabc2f1a974d66cb229430118036c46ac640de131d5811c65b45f61ecc709  /usr/share/plasma/avatars/ayusos/AyusOS Blason.png' | sha256sum --strict -c -
+python3 - <<'PY'
+from PIL import Image
+from hashlib import sha256
+with Image.open('blason.previous.png') as old, Image.open('/usr/share/plasma/avatars/ayusos/AyusOS Blason.png') as installed:
+    assert old.size == installed.size == (512,512)
+    a,b=old.convert('RGBA').tobytes(),installed.convert('RGBA').tobytes()
+    assert a == b and sha256(b).hexdigest() == 'f79eb904810a2fefbc1ec3532bf776b487ca6f4ff4743925f17017fb4eef9e94'
+print('BLASON_EXACT_PIXELS_PRESERVED_PASS')
+PY
 test -x /usr/lib/ayusos/register-avatar
 test -f /etc/xdg/autostart/ayusos-avatar.desktop
 test "$(cat /etc/skel/.config/ayusos/avatar-default.pending)" = ayusos-avatar-v1
