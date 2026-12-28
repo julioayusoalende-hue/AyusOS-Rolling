@@ -41,10 +41,13 @@ for name in "${packages[@]}"; do
     case $name in
         ayusos-apps)
             grep -Fxq 'depend = ayusos-branding' info
-            grep -Fxq "depend = ayusos-control-center" info
+            grep -Eq '^depend = ayusos-control-center([<>=].*)?$' info
             grep -Fxq usr/bin/cachyos-hello files ;;
         ayusos-branding)
-            if [[ ${#packages[@]} == 6 ]]; then grep -Eq '^depend = ayusos-icons([<>=].*)?            if [[ ${CHECK_UPGRADE:-0} == 1 ]]; then
+            if [[ ${#packages[@]} == 6 ]]; then
+                grep -Eq '^depend = ayusos-icons([<>=].*)?$' info
+            fi
+            if [[ ${CHECK_UPGRADE:-0} == 1 ]]; then
                 grep -Fxq usr/lib/ayusos/audit-branding files
                 bsdtar -xOf "$file" usr/lib/ayusos/audit-branding | cmp - "$src/branding/packages/audit-branding"
                 bsdtar -xOf "$file" usr/share/libalpm/hooks/zzz-ayusos-audit.hook | cmp - "$src/branding/packages/zzz-ayusos-audit.hook"
@@ -77,33 +80,4 @@ for name in "${packages[@]}"; do
         limine-editor) grep -Fq 'limine-editor.desktop' files ;;
     esac
 done
- info; fi
-            if [[ ${CHECK_UPGRADE:-0} == 1 ]]; then
-                grep -Fxq usr/lib/ayusos/audit-branding files
-                bsdtar -xOf "$file" usr/lib/ayusos/audit-branding | cmp - "$src/branding/packages/audit-branding"
-                bsdtar -xOf "$file" usr/share/libalpm/hooks/zzz-ayusos-audit.hook | cmp - "$src/branding/packages/zzz-ayusos-audit.hook"
-                grep -Fxq usr/share/libalpm/hooks/zzz-ayusos-audit.hook files
-                docker run --rm -v "$src:/source:ro" -v "$tmp/$file:/candidate.pkg.tar.zst:ro" \
-                    archlinux:base-devel bash /source/tests/upgrade.sh /candidate.pkg.tar.zst
-            fi
-            grep -Fxq usr/share/libalpm/hooks/zz-ayusos-profile.hook files
-            grep -Fxq usr/lib/ayusos/protect-profile files
-            grep -Fxq usr/share/ayusos-profile/etc/skel/.config/ghostty/config.ghostty files
-            bsdtar xf "$file" usr/share/ayusos-profile/usr/local/share/wallpapers
-            for pair in "$src"/branding/wallpapers/*/; do
-                id=$(basename "$pair")
-                dir=usr/share/ayusos-profile/usr/local/share/wallpapers/org.ayusos.wallpaper.$id
-                test -s "$dir/metadata.json"
-                for variant in claro:images oscuro:images_dark; do
-                    original="$pair/${variant%:*}.jpg"
-                    image="$dir/contents/${variant#*:}/2560x1440.jpg"
-                    test "$(identify -format "%wx%h" "$image")" = 2560x1440
-                    if [[ $(identify -format "%wx%h" "$original") == 2560x1440 ]]; then cmp "$original" "$image"; fi
-                done
-            done ;;
-        ayusos-control-center)
-            grep -Fxq usr/bin/ayusos-control-center files
-            grep -Fxq usr/share/applications/org.ayusos.controlcenter.desktop files ;;
-        limine-editor) grep -Fq 'limine-editor.desktop' files ;;
-    esac
-done
+printf 'OK: índice, %s paquetes firmados y contenido verificado\n' "${#packages[@]}"
