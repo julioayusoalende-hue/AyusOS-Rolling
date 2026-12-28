@@ -30,7 +30,7 @@ jobs:
           if ! grep -Fxq '[multilib]' /etc/pacman.conf; then
               printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
           fi
-          pacman -Syu --noconfirm --needed git rust meson clang gtk3 fastfetch cmake ninja qt6-declarative qt6-tools flatpak appstream-qt vulkan-headers gnupg imagemagick polkit-qt6 ttf-dejavu kiconthemes patchelf python-pyqt5 gradle jdk-openjdk qt6-svg kirigami breeze-icons desktop-file-utils pacman-contrib
+          pacman -Syu --noconfirm --needed git rust meson clang gtk3 fastfetch cmake ninja qt6-declarative qt6-tools flatpak appstream-qt vulkan-headers gnupg imagemagick polkit-qt6 ttf-dejavu kiconthemes patchelf python-pyqt5 gradle jdk-openjdk qt6-svg kirigami breeze-icons desktop-file-utils pacman-contrib libnotify
 
       - uses: actions/checkout@v6
         with:

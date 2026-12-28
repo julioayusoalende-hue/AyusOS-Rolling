@@ -7,7 +7,28 @@ test -x "$lib/desktop_backup.py"
 cmp source/branding/control-center/03-ayusos-kernel.hook /usr/share/libalpm/hooks/03-ayusos-kernel.hook
 cmp source/branding/control-center/ayusos-maintenance.timer /usr/lib/systemd/system/ayusos-maintenance.timer
 cmp source/branding/control-center/ayusos-maintenance.service /usr/lib/systemd/system/ayusos-maintenance.service
-grep -Fq '/usr/lib/ayusos-control-center/doctor.py check || exit 1' /usr/bin/arch-update
+# The compatibility launcher no longer performs transactions. The native
+# preflight and executor must both reject a failed Doctor check.
+grep -Fq 'exec /usr/bin/cachyos-pi --updates' /usr/bin/arch-update
+python3 -I - <<'PY'
+import runpy
+from types import SimpleNamespace
+pre=runpy.run_path('/usr/lib/ayusos/software-preflight.py')
+exe=runpy.run_path('/usr/lib/ayusos/software-execute.py')
+calls=[]
+def query(args):
+    calls.append(args)
+    return SimpleNamespace(returncode=1, stderr='unsafe', stdout='')
+assert pre['doctor_check'](query)['state']=='failed'
+assert calls==[['/usr/bin/python3','-I','/usr/lib/ayusos-control-center/doctor.py','check']]
+try:
+    exe['stages'](['-','-','-','-'], {'doctor':{'state':'failed'},'cache':{'state':'clear'},'repository_plan':{'state':'clear'}})
+except ValueError as exc:
+    assert str(exc)=='preflight'
+else:
+    raise AssertionError('Executor accepted a failed Doctor preflight')
+print('NATIVE_DOCTOR_FAIL_CLOSED_PASS')
+PY
 bash -n /usr/bin/arch-update
 test ! -e /etc/systemd/system/timers.target.wants/ayusos-maintenance.timer
 tmp=$(mktemp -d)
