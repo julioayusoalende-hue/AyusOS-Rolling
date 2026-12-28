@@ -134,6 +134,13 @@ jobs:
           path: controls
           persist-credentials: false
 
+      # Preserve the unvalidated bytes for diagnostics; never promote this artifact.
+      - uses: actions/upload-artifact@v7
+        if: steps.inputs.outputs.publish == 'true'
+        with:
+          name: ayusos-paquetes-candidatos-sin-validar
+          path: candidate
+
       - name: Instalar y verificar los paquetes candidatos
         if: steps.inputs.outputs.publish == 'true'
         shell: bash
@@ -187,7 +194,8 @@ jobs:
           cmp source/branding/packages/config.ghostty /etc/skel/.config/ghostty/config.ghostty
           test -x /usr/lib/ayusos/migrate-user
           test -s /etc/xdg/autostart/ayusos-migrate.desktop
-          bash source/tests/check-update.sh
+          set -x
+          bash -x source/tests/check-update.sh
           test -x /usr/lib/ayusos/software-check.py
           test ! -e /usr/share/arch-update/lib/check_updates.sh
           test "$(readlink -f /usr/lib/arch-update/arch-update-tray)" = /usr/bin/ayusos-software-tray
