@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           repository: julioayusoalende-hue/AyusOS-Linux
-          ref: 3edfafd1ad5bb93ec14933a5699c071cc9077755
+          ref: 01746fe81cf88e889eb1f03c30c28f42e23d2a59
           path: source
           persist-credentials: false
 
