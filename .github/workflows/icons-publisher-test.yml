@@ -1,0 +1,16 @@
+name: AyusOS Icons publisher transition tests
+on:
+  push:
+    branches: [dev/ayusos-icons-publisher]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pacman -Syu --noconfirm --needed gnupg libarchive python
+      - run: bash scripts/test-publisher-immutability.sh

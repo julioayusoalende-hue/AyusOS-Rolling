@@ -17,7 +17,7 @@ cp "$here/verify-repo-inputs.sh" policy/
 sed "s/6CE1E4751A400903E43BE89C57F5D9D9BB75A13D/$fingerprint/" "$here/sign-protected.sh" > policy/sign-protected.sh
 mkdir old candidate
 mkpkg() {
-    local dir=$1 name=$2 version=$3 body=$4 staging
+    local dir=$1 name=$2 version=$3 body=$4 dep=${5:-} staging
     staging=$(mktemp -d)
     cat > "$staging/.PKGINFO" <<PKG
 pkgname = $name
@@ -31,6 +31,7 @@ size = 1
 arch = any
 license = MIT
 PKG
+    if [[ -n $dep ]]; then printf 'depend = %s\n' "$dep" >> "$staging/.PKGINFO"; fi
     mkdir -p "$staging/usr/share/$name"
     printf '%s' "$body" > "$staging/usr/share/$name/content"
     bsdtar --zstd -cf "$dir/$name-$version-any.pkg.tar.zst" -C "$staging" .PKGINFO usr
@@ -88,3 +89,28 @@ bash policy/sign-protected.sh candidate old public.asc
 gpg --batch --verify old/limine-editor-1.0-1.516794617740001-any.pkg.tar.zst.sig old/limine-editor-1.0-1.516794617740001-any.pkg.tar.zst
 run_gate
 echo REAL_SIGN_AND_IMMUTABILITY_PASS
+
+# A narrow and one-way transition to exactly six known packages.
+mkpkg candidate unexpected 1.0-1 rogue
+reject
+rm candidate/unexpected-1.0-1-any.pkg.tar.zst
+mkpkg candidate ayusos-icons 0.1.0-1 teal
+reject
+rm candidate/ayusos-branding-1.0-1-any.pkg.tar.zst
+mkpkg candidate ayusos-branding 1.1-1 new 'ayusos-icons>=0.1.0'
+run_gate
+sha256sum old/ayusos-apps-*.pkg.tar.zst{,.sig} old/ayusos-control-center-*.pkg.tar.zst{,.sig} old/limine-editor-*.pkg.tar.zst{,.sig} old/limine-snapper-sync-*.pkg.tar.zst{,.sig} > preserved
+bash policy/sign-protected.sh candidate old public.asc
+sha256sum -c preserved
+run_gate
+gpg --batch --verify old/ayusos-icons-0.1.0-1-any.pkg.tar.zst.sig old/ayusos-icons-0.1.0-1-any.pkg.tar.zst
+rm candidate/ayusos-icons-0.1.0-1-any.pkg.tar.zst
+reject
+mkpkg candidate ayusos-icons 0.1.0-0 downgrade
+reject
+rm candidate/ayusos-icons-0.1.0-0-any.pkg.tar.zst
+mkpkg candidate ayusos-icons 0.1.0-1 changed
+reject
+cp old/ayusos-icons-0.1.0-1-any.pkg.tar.zst candidate/
+run_gate
+echo SIX_PACKAGE_TRANSITION_AND_IMMUTABILITY_PASS

@@ -40,7 +40,8 @@ with tarfile.open(sys.argv[1],'r:*') as archive:
         if not re.fullmatch(r'[a-z0-9-]+',name) or '\t' in version or '\n' in version or name in seen: raise ValueError(name)
         seen.add(name)
         print(name,version,filename,digest,sep='\t')
-    assert seen=={'ayusos-apps','ayusos-branding','limine-editor','limine-snapper-sync','ayusos-control-center'}
+    core={'ayusos-apps','ayusos-branding','limine-editor','limine-snapper-sync','ayusos-control-center'}
+    assert seen in (core,core|{'ayusos-icons'}),seen
 PY
     while IFS=$'\t' read -r name version filename digest; do
         previous_version[$name]=$version
@@ -52,23 +53,43 @@ PY
 else
     die 'existing signed repository is mandatory; bootstrap requires a separate reviewed workflow'
 fi
-for name in ayusos-apps ayusos-branding limine-editor limine-snapper-sync ayusos-control-center; do
+shopt -s nullglob
+expected=(ayusos-apps ayusos-branding limine-editor limine-snapper-sync ayusos-control-center)
+icons=("$candidate"/ayusos-icons-*.pkg.tar.zst)
+if [[ -v previous_version[ayusos-icons] || ${#icons[@]} -gt 0 ]]; then
+    expected+=(ayusos-icons)
+fi
+archives=("$candidate"/*.pkg.tar.zst)
+[[ ${#archives[@]} == ${#expected[@]} ]] || die 'unexpected/missing candidate archive'
+for name in "${expected[@]}"; do
     matches=("$candidate/$name-"*.pkg.tar.zst)
     [[ ${#matches[@]} == 1 && -f ${matches[0]} && ! -L ${matches[0]} ]] || die "expected one candidate $name"
     archive=${matches[0]}
     read -r pkg version <<<"$(pacman -Qp "$archive")"
     [[ $pkg == "$name" && -n $version ]] || die "unexpected candidate metadata: $archive"
-    [[ $(vercmp "$version" "${previous_version[$name]}") -ge 0 ]] || die "downgrade: $name $version"
+    if [[ -v previous_version[$name] ]]; then
+        [[ $(vercmp "$version" "${previous_version[$name]}") -ge 0 ]] || die "downgrade: $name $version"
+    else
+        [[ $name == ayusos-icons ]] || die "unexpected new package: $name"
+    fi
     filename=${archive##*/}
     arch=$(bsdtar -xOf "$archive" .PKGINFO | sed -n 's/^arch = //p')
     [[ $arch == any || $arch == x86_64 ]] || die "unexpected candidate arch: $arch"
     [[ $filename == "$name-${version#*:}-$arch.pkg.tar.zst" ]] || die "candidate filename does not match package metadata"
-    if [[ $(vercmp "$version" "${previous_version[$name]}") == 0 ]]; then
+    if [[ -v previous_version[$name] && $(vercmp "$version" "${previous_version[$name]}") == 0 ]]; then
         [[ $filename == "${previous_filename[$name]}" ]] || die "changed filename at same version: $name"
     fi
     if [[ -e "$published/$filename" || -L "$published/$filename" || -e "$published/$filename.sig" || -L "$published/$filename.sig" ]]; then
         verify "$published/$filename" || die "existing archive signature missing or invalid: $filename"
         cmp -s "$archive" "$published/$filename" || die "refusing to overwrite published version: $filename"
+    fi
+    if [[ $name == ayusos-branding ]]; then
+        icon_dep=$(bsdtar -xOf "$archive" .PKGINFO | grep -Ec '^depend = ayusos-icons([<>=].*)?$' || true)
+        if [[ ${#expected[@]} == 6 ]]; then
+            [[ $icon_dep == 1 ]] || die 'branding must depend on ayusos-icons'
+        else
+            [[ $icon_dep == 0 ]] || die 'branding depends on missing icon package'
+        fi
     fi
 done
 printf 'PUBLICATION_IMMUTABILITY_GATE_PASS\n'

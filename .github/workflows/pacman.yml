@@ -146,7 +146,9 @@ jobs:
           pacman-key --add "$localrepo/test.gpg"
           pacman-key --lsign-key "$key"
           sed '/^\[cachyos\]$/i[ayusos]\nSigLevel = PackageRequired DatabaseRequired TrustedOnly\nServer = file://'"$localrepo"'\n' /etc/pacman.conf > "$localrepo/test.conf"
-          pacman --config "$localrepo/test.conf" -Syu --noconfirm ayusos/ayusos-apps ayusos/ayusos-branding ayusos/ayusos-control-center ayusos/limine-editor ayusos/limine-snapper-sync
+          targets=(ayusos/ayusos-apps ayusos/ayusos-branding ayusos/ayusos-control-center ayusos/limine-editor ayusos/limine-snapper-sync)
+          if compgen -G 'candidate/ayusos-icons-*.pkg.tar.zst' >/dev/null; then targets+=(ayusos/ayusos-icons); fi
+          pacman --config "$localrepo/test.conf" -Syu --noconfirm "${targets[@]}"
           pacman -Dk
           for pkg in candidate/*.pkg.tar.zst; do test "$(pacman -Qp "$pkg")" = "$(pacman -Q "$(pacman -Qpq "$pkg")")"; done
           pacman -Q ayusos-apps ayusos-branding ayusos-control-center

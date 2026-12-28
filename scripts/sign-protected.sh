@@ -28,7 +28,11 @@ sign() {
     gpg --batch --verify "$signature" "$file"
 }
 
-for name in ayusos-apps ayusos-branding limine-editor limine-snapper-sync ayusos-control-center; do
+shopt -s nullglob
+expected=(ayusos-apps ayusos-branding limine-editor limine-snapper-sync ayusos-control-center)
+icons=("$packages"/ayusos-icons-*.pkg.tar.zst)
+if [[ ${#icons[@]} -gt 0 ]]; then expected+=(ayusos-icons); fi
+for name in "${expected[@]}"; do
     matches=("$packages/$name-"*.pkg.tar.zst)
     [[ ${#matches[@]} == 1 && -f "${matches[0]}" ]]
     archive="$candidate/${matches[0]##*/}"
