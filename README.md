@@ -154,6 +154,7 @@ Guarda una copia externa de tus datos. La 2.0 exige un disco de al menos 24 GiB 
 - El escritorio incluye Dolphin, Firefox, Thunderbird, LibreOffice Still en español, Okular, GIMP, KTorrent, Discos de GNOME, htop y btop.
 - Plasma combina Papirus Dark con carpetas teal, Noto Sans a 11 puntos y el efecto Lámpara mágica. El tema global AyusOS Rolling permite recuperar la apariencia inicial.
 - **Aurora** coordina la pantalla de inicio de sesión, la paleta de Ghostty y el fondo compartido de GRUB y Limine. Se respetan las configuraciones personales de Ghostty.
+- **Avatares de AyusOS:** el paquete firmado de Branding incorpora el logo de Rolling como imagen predeterminada de las cuentas nuevas y las alternativas Hacker y Blasón. Elige cualquiera en **Ajustes del sistema → Usuarios**; las imágenes de las cuentas existentes se conservan. Disponible mediante actualización normal, sin reinstalar. [Pruebas de Plasma y actualización pública](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52229959120).
 - Los fondos y los valores predeterminados de Fastfetch se actualizan por Pacman. Fastfetch da prioridad a `~/.config/fastfetch/config.jsonc`.
 
 ## Actualizar Limine Editor
