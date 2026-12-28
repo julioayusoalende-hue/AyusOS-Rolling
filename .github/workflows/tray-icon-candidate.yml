@@ -29,7 +29,7 @@ jobs:
           if ! grep -Fxq '[multilib]' /etc/pacman.conf; then
               printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
           fi
-          pacman -Syu --noconfirm --needed git rust meson clang gtk3 fastfetch cmake ninja qt6-declarative qt6-tools flatpak appstream-qt vulkan-headers gnupg imagemagick polkit-qt6 ttf-dejavu kiconthemes patchelf python-pyqt5 gradle jdk-openjdk qt6-svg kirigami breeze-icons desktop-file-utils pacman-contrib
+          pacman -Syu --noconfirm --needed git rust meson clang gtk3 fastfetch cmake ninja qt6-declarative qt6-tools flatpak appstream-qt vulkan-headers gnupg imagemagick polkit-qt6 ttf-dejavu kiconthemes patchelf python-pyqt5 gradle jdk-openjdk qt6-svg kirigami breeze-icons desktop-file-utils pacman-contrib libnotify
 
       - uses: actions/checkout@v6
         with:
@@ -73,6 +73,11 @@ jobs:
               echo 'publish=true' >> "$GITHUB_OUTPUT"
           fi
 
+      - uses: actions/checkout@v6
+        with:
+          path: policy
+          persist-credentials: false
+
       - name: Compilar los cambios de AyusOS y generar los paquetes
         if: steps.inputs.outputs.publish == 'true'
         shell: bash
@@ -95,12 +100,33 @@ jobs:
           while IFS='|' read -r name package version url commit; do
               test "$(runuser -u builder -- git -C "/tmp/ayusos-apps/$name" rev-parse HEAD)" = "$commit"
           done < upstream.tsv
+          # Only Apps and Branding change. The remaining four packages are exact
+          # verified official stable bytes, so don't recompile unrelated code.
+          (cd source; bash "$GITHUB_WORKSPACE/policy/scripts/stable-export-tray-six.sh" "$GITHUB_WORKSPACE/stable" ff7ba22ab32e4127c745ef89a456a79986e31643)
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Rolling/ff7ba22ab32e4127c745ef89a456a79986e31643/x86_64/input.lock > stable/input.lock
+          diff -u <(tail -n +2 stable/input.lock | grep -v '^software|') <(tail -n +2 candidate/input.lock | grep -v '^software|')
+          # Derive the exact unchanged Apps/Branding build prefix of the canonical
+          # script. Its cutoff is after makepkg, before Limine Editor starts.
+          test "$(grep -c '^# Limine Editor se compila' source/branding/packages/build.sh)" = 1
+          sed '/^# Limine Editor se compila/,$d' source/branding/packages/build.sh > source/branding/packages/build-two-lab.sh
+          grep -Fq '(cd "$stage" && PKGDEST="$output" makepkg --nodeps --noconfirm)' source/branding/packages/build-two-lab.sh
+          bash -n source/branding/packages/build-two-lab.sh
+          chown builder:builder source/branding/packages/build-two-lab.sh
           runuser -u builder -- env AYUSOS_UPSTREAM_MANIFEST="$manifest" \
               AYUSOS_PACKAGE_VERSION="2026.12.28.4" \
               AYUSOS_RELEASE_SUFFIX="$release_suffix" \
               SNAPPER_REVISION="${{ steps.inputs.outputs.snapper }}" \
               LIMINE_EDITOR_VERSION="${{ steps.inputs.outputs.limine_version }}" \
-              bash source/branding/packages/build.sh /tmp/ayusos-apps /var/cache/pacman/pkg candidate /tmp/ayusos-debian
+              bash source/branding/packages/build-two-lab.sh /tmp/ayusos-apps /var/cache/pacman/pkg candidate /tmp/ayusos-debian
+          test "$(find candidate -name '*.pkg.tar.zst' -type f | wc -l)" = 2
+          for name in ayusos-control-center ayusos-icons limine-editor limine-snapper-sync; do
+              files=(stable/"$name"-*.pkg.tar.zst)
+              test "${#files[@]}" = 1
+              cp "${files[0]}" candidate/
+              cmp "${files[0]}" "candidate/${files[0]##*/}"
+          done
+          test "$(find candidate -name '*.pkg.tar.zst' -type f | wc -l)" = 6
+          echo STABLE_FOUR_REUSED_EXACT_BYTES
 
       - uses: actions/checkout@v6
         if: steps.inputs.outputs.publish == 'true'
