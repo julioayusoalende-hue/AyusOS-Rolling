@@ -227,7 +227,11 @@ jobs:
               done
           done
           pairs=(source/branding/wallpapers/*/)
-          test "$(find "$wallpapers" -name metadata.json | wc -l)" -eq "$((${#pairs[@]} + 1))"
+          if [[ -d source/branding/quietud-de-jade ]]; then
+              bash source/tests/quietud-wallpapers.sh "$wallpapers"
+          else
+              test "$(find "$wallpapers" -name metadata.json | wc -l)" -eq "$((${#pairs[@]} + 1))"
+          fi
           test "$(magick identify -format '%wx%h' "$wallpapers/Next/contents/images/3840x2160.jpg")" = 3840x2160
           for pair_dir in "${pairs[@]}"; do
               pair=${pair_dir%/}
