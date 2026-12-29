@@ -82,7 +82,16 @@ for f in $(bsdtar -xOf prior/ayusos.db '*/desc' | awk '/^%FILENAME%$/{getline;pr
 done
 curl -fsSL --retry 5 "$base/$current/x86_64/input.lock" > verified/input.lock
 test "$(head -1 verified/input.lock)" = 774127e8af3f1b24081927507d95a695781bdd1a
-test "$(git -C source rev-parse HEAD^{tree})" = b303dd5aed84559ca287a7d3cdf189e68ed2b2e0
+# checkout@v4 may export a tarball before Git is installed; prove identity via a fresh Git object fetch.
+git init -q --bare source-identity.git
+git -C source-identity.git remote add origin https://github.com/julioayusoalende-hue/AyusOS-Linux.git
+git -C source-identity.git config remote.origin.promisor true
+git -C source-identity.git config remote.origin.partialclonefilter blob:none
+git -C source-identity.git fetch --depth 2 --filter=blob:none origin 774127e8af3f1b24081927507d95a695781bdd1a
+test "$(git -C source-identity.git rev-parse FETCH_HEAD)" = 774127e8af3f1b24081927507d95a695781bdd1a
+test "$(git -C source-identity.git rev-parse FETCH_HEAD^)" = 42406a2db8dbb835fdef226868de2506b46bc1e4
+test "$(git -C source-identity.git rev-parse FETCH_HEAD^{tree})" = b303dd5aed84559ca287a7d3cdf189e68ed2b2e0
+test "$(git -C source-identity.git rev-parse FETCH_HEAD^1^{tree})" = b303dd5aed84559ca287a7d3cdf189e68ed2b2e0
 fetch_prior input.lock
 diff -u <(tail -n +2 prior/input.lock) <(tail -n +2 verified/input.lock)
 # Real Pacman update from official signed prior exact packages; the new
