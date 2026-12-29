@@ -12,9 +12,9 @@ Prueba AyusOS desde un USB e instálalo con Calamares. El Centro de control reú
 
 [Instalación](#probar-e-instalar) · [Novedades](#novedades-por-pacman) · [Fondos](#galería-de-fondos) · [Soporte](#código-y-soporte) · [AyusOS Software](#ayusos-software)
 
-| Cumbre de Jade · Amanecer | Cumbre de Jade · Noche |
+| Quietud de Jade · Claro | Quietud de Jade · Oscuro |
 | --- | --- |
-| [![Cumbre de Jade · claro](docs/fondos/cumbre-de-jade-claro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/cumbre-de-jade/claro.jpg) | [![Cumbre de Jade · oscuro](docs/fondos/cumbre-de-jade-oscuro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/cumbre-de-jade/oscuro.jpg) |
+| [![Quietud de Jade · claro](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42406a2db8dbb835fdef226868de2506b46bc1e4/branding/quietud-de-jade/claro.png)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42406a2db8dbb835fdef226868de2506b46bc1e4/branding/quietud-de-jade/claro.png) | [![Quietud de Jade · oscuro](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42406a2db8dbb835fdef226868de2506b46bc1e4/branding/quietud-de-jade/oscuro.png)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42406a2db8dbb835fdef226868de2506b46bc1e4/branding/quietud-de-jade/oscuro.png) |
 
 ## Descargar y verificar la ISO
 
@@ -45,7 +45,7 @@ sha256sum -c ayusos-rolling-2.0-x86_64.iso.sha256
 
 ## Novedades por Pacman
 
-**La ISO estable sigue siendo la 2.0.** Las novedades posteriores, entre ellas AyusOS Doctor y Cumbre de Jade, llegan al actualizar el sistema instalado. Si ya tienes el repositorio firmado `[ayusos]` y `ayusos-apps`, actualiza una vez desde el actualizador anterior o ejecuta `sudo pacman -Syu`. Tras la migración, abre **AyusOS Software**. No necesitas una nueva ISO. Si vienes de la primera 1.5 sin el repositorio, [recupéralo sin reinstalar](#actualizar-limine-editor).
+**La ISO estable sigue siendo la 2.0.** Las novedades posteriores, entre ellas AyusOS Doctor y Quietud de Jade, llegan al actualizar el sistema instalado. Si ya tienes el repositorio firmado `[ayusos]` y `ayusos-apps`, actualiza una vez desde el actualizador anterior o ejecuta `sudo pacman -Syu`. Tras la migración, abre **AyusOS Software**. No necesitas una nueva ISO. Si vienes de la primera 1.5 sin el repositorio, [recupéralo sin reinstalar](#actualizar-limine-editor).
 
 Abre **AyusOS Herramientas → AyusOS Control Center**. Pulsa **Ctrl+F** para buscar entre doce accesos o **Ctrl+D** para abrir Doctor.
 
@@ -94,10 +94,11 @@ La versión 0.1.2 inicia una comprobación al pulsar el icono de actualizaciones
 
 ## Galería de fondos
 
-**Cumbre de Jade** es el nuevo fondo predeterminado en 4K. Plasma alterna el amanecer y la noche según el esquema de color. La colección actualizada reúne **12 parejas**. Pulsa cualquier miniatura para abrir el original a resolución completa.
+**Quietud de Jade** es el fondo predeterminado en 4K. Plasma alterna las variantes clara y oscura según el esquema de color. La colección reúne **13 parejas**, incluida Cumbre de Jade. La actualización conserva tus fondos personalizados; el fondo de fábrica anterior cambia al nuevo al volver a iniciar sesión si AyusOS lo había aplicado y sigue seleccionado. Si el fondo no cambia, puedes restaurar el de fábrica desde el Centro de Control. Puedes seleccionar Cumbre de Jade de nuevo o restaurar Quietud de Jade desde el Centro de Control → Apariencia. Pulsa cualquier miniatura para abrir el original a resolución completa.
 
 | Colección | Claro | Oscuro |
 | --- | --- | --- |
+| Quietud de Jade | [![Quietud de Jade · claro](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42406a2db8dbb835fdef226868de2506b46bc1e4/branding/quietud-de-jade/claro.png)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42406a2db8dbb835fdef226868de2506b46bc1e4/branding/quietud-de-jade/claro.png) | [![Quietud de Jade · oscuro](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42406a2db8dbb835fdef226868de2506b46bc1e4/branding/quietud-de-jade/oscuro.png)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/42406a2db8dbb835fdef226868de2506b46bc1e4/branding/quietud-de-jade/oscuro.png) |
 | Cumbre de Jade | [![Cumbre de Jade · claro](docs/fondos/cumbre-de-jade-claro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/cumbre-de-jade/claro.jpg) | [![Cumbre de Jade · oscuro](docs/fondos/cumbre-de-jade-oscuro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/cumbre-de-jade/oscuro.jpg) |
 | Madrid · Gran Vía | [![Madrid · Gran Vía · claro](docs/fondos/madrid-gran-via-claro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/madrid-gran-via/claro.jpg) | [![Madrid · Gran Vía · oscuro](docs/fondos/madrid-gran-via-oscuro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/madrid-gran-via/oscuro.jpg) |
 | Falla de Jade | [![Falla de Jade · claro](docs/fondos/falla-de-jade-claro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/falla-de-jade/claro.jpg) | [![Falla de Jade · oscuro](docs/fondos/falla-de-jade-oscuro.jpg)](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2b20766f7ede483afa726133d45c7a6b81141bc1/branding/wallpapers/falla-de-jade/oscuro.jpg) |
@@ -119,7 +120,7 @@ La versión 0.1.2 inicia una comprobación al pulsar el icono de actualizaciones
 | Actualizaciones | Continuas con pacman | Actualizaciones de Debian estable con APT |
 | Escritorio | KDE Plasma y Dolphin | GNOME y Archivos |
 | Aplicaciones de mantenimiento | Control Center, Doctor y Software | AiO Debian GUI |
-| Aspecto | Paleta teal, Papirus Teal predeterminado, AyusOS Icons opcional, Cumbre de Jade y parejas claro/oscuro | Personalización de GNOME y colección de fondos de AyusOS |
+| Aspecto | Paleta teal, Papirus Teal predeterminado, AyusOS Icons opcional, Quietud de Jade y parejas claro/oscuro | Personalización de GNOME y colección de fondos de AyusOS |
 | Prueba e instalación | Sesión Live con Calamares y opciones de gestor de arranque | Sesión Live GNOME con Calamares |
 
 [AyusOS Linux 2.0.1, edición Debian](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0.1)
