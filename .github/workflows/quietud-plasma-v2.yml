@@ -1,0 +1,87 @@
+name: Quietud Rolling · Plasma real
+on:
+  push:
+    branches: [ci/quietud-rolling-plasma-v2]
+permissions:
+  contents: read
+jobs:
+  plasma:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: julioayusoalende-hue/AyusOS-Linux
+          ref: 3b8ce5bbe61ae897ff3497f82665a7623fc89b78
+          path: source
+          persist-credentials: false
+      - run: pacman -Syu --noconfirm --needed imagemagick plasma-desktop plasma-workspace xorg-server-xvfb xorg-xauth dbus glib2 mesa
+      - name: Validate exact collection and actual Plasma migration
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash source/branding/generate-wallpapers.sh /usr/local/share/wallpapers
+          bash source/tests/quietud-wallpapers.sh /usr/local/share/wallpapers
+          install -m755 source/archiso/airootfs/usr/local/bin/ayusos-wallpaper /usr/local/bin/ayusos-wallpaper
+          useradd --create-home tester
+          install -d -m700 -o tester -g tester /tmp/runtime-tester
+          cat >/tmp/plasma-quietud-test <<'SH'
+          #!/bin/bash
+          set -Eeuo pipefail
+          export QT_QPA_PLATFORM=xcb QT_QUICK_BACKEND=software LIBGL_ALWAYS_SOFTWARE=1 
+          export XDG_RUNTIME_DIR=/tmp/runtime-tester XDG_CURRENT_DESKTOP=KDE DESKTOP_SESSION=plasma
+          export XDG_CONFIG_HOME=$HOME/.config XDG_STATE_HOME=$HOME/.local/state
+          export DISPLAY=:99
+          mkdir -p "$XDG_CONFIG_HOME"
+          Xvfb :99 -screen 0 1280x720x24 >/tmp/quietud-xvfb.log 2>&1 &
+          xvfb=$!
+          for i in {1..30}; do test -S /tmp/.X11-unix/X99 && break; sleep 1; done
+          test -S /tmp/.X11-unix/X99
+          dbus-update-activation-environment DISPLAY QT_QPA_PLATFORM QT_QUICK_BACKEND LIBGL_ALWAYS_SOFTWARE XDG_RUNTIME_DIR XDG_CONFIG_HOME XDG_STATE_HOME XDG_CURRENT_DESKTOP DESKTOP_SESSION
+          plasmashell --no-respawn >/tmp/quietud-plasma.log 2>&1 &
+          shell=$!
+          trap 'kill "$shell" "$xvfb" 2>/dev/null || true' EXIT
+          call() {
+            gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript "$1"
+          }
+          for i in {1..60}; do if call 'if (desktops().length===0) throw new Error("desktop not ready");' >/dev/null 2>&1 && test -f "$XDG_CONFIG_HOME/plasma-org.kde.plasma.desktop-appletsrc"; then break; fi; sleep 1; done
+          kill -0 "$shell"
+          test -f "$XDG_CONFIG_HOME/plasma-org.kde.plasma.desktop-appletsrc"
+          state=$XDG_STATE_HOME/ayusos
+          layout=$XDG_CONFIG_HOME/plasma-org.kde.plasma.desktop-appletsrc
+          mkdir -p "$state"
+          touch "$state/wallpaper-applied"
+          set_image() {
+            call "var list=desktops(); for(var i=0;i<list.length;i++){var desk=list[i];desk.wallpaperPlugin='org.kde.image';desk.currentConfigGroup=['Wallpaper','org.kde.image','General'];desk.writeConfig('Image','$1');}" >/dev/null
+            for i in {1..30}; do grep -Fxq "Image=$1" "$layout" 2>/dev/null && return 0; sleep 1; done
+            cat "$layout" || true
+            return 1
+          }
+          old=file:///usr/local/share/wallpapers/Next
+          new=file:///usr/local/share/wallpapers/org.ayusos.wallpaper.quietud-de-jade
+          set_image "$old"
+          /usr/local/bin/ayusos-wallpaper
+          for i in {1..30}; do grep -Fxq "Image=$new" "$layout" && break; sleep 1; done
+          grep -Fxq "Image=$new" "$layout"
+          test -f "$state/quietud-de-jade-applied"
+          echo REAL_PLASMA_STOCK_MIGRATION_PASS
+          # After migrating once, selecting old Cumbre again stays untouched.
+          set_image "$old"
+          /usr/local/bin/ayusos-wallpaper
+          grep -Fxq "Image=$old" "$layout"
+          rm "$state/quietud-de-jade-applied"
+          cp /usr/local/share/wallpapers/org.ayusos.wallpaper.quietud-de-jade/contents/images/3840x2160.png "$HOME/custom.png"
+          custom="file://$HOME/custom.png"
+          set_image "$custom"
+          /usr/local/bin/ayusos-wallpaper
+          grep -Fxq "Image=$custom" "$layout"
+          rm "$state/quietud-de-jade-applied" "$state/wallpaper-applied"
+          /usr/local/bin/ayusos-wallpaper
+          grep -Fxq "Image=$custom" "$layout"
+          echo REAL_PLASMA_USER_WALLPAPER_PRESERVED
+          SH
+          chmod 755 /tmp/plasma-quietud-test
+          runuser -u tester -- dbus-run-session -- /tmp/plasma-quietud-test || {
+            cat /tmp/quietud-plasma.log /tmp/quietud-xvfb.log
+            exit 1
+          }
