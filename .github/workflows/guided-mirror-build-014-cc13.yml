@@ -2,13 +2,13 @@ name: Guided mirror repair Software 0.1.4 / CC13 · paquetes exactos
 
 on:
   push:
-    branches: [ci/guided-mirror-build-014-cc13-v3]
+    branches: [ci/guided-mirror-build-014-cc13-v4]
 
 permissions:
   contents: read
 
 concurrency:
-  group: guided-mirror-build-014-cc13-v3
+  group: guided-mirror-build-014-cc13-v4
   cancel-in-progress: false
 
 jobs:
@@ -351,7 +351,7 @@ jobs:
           # Fetch only the corrected test harness; preserve the product checkout.
           sw=/tmp/ayusos-apps/software
           child=31e98f10da7f3090d6b5e5dd4792c9295fa35933
-          runuser -u builder -- git -C "$sw" fetch --quiet --depth 2 origin "$child"
+          runuser -u builder -- git -C "$sw" fetch --quiet --depth 2 https://github.com/julioayusoalende-hue/AyusOS-Software.git "$child"
           test "$(runuser -u builder -- git -C "$sw" rev-parse "$child^")" = 834321c7cf70277efcacb801f5830805a9855132
           diff -u <(printf '%s\n' .github/workflows/ayusos-local-inventory-artifact-lab.yml tests/ayus_plan_real_lab.sh) <(runuser -u builder -- git -C "$sw" diff --name-only "$child^" "$child")
           runuser -u builder -- git -C "$sw" show "$child:tests/ayus_plan_real_lab.sh" >corrected-alpm-lab.sh
