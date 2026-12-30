@@ -51,13 +51,19 @@ Abre **AyusOS Herramientas → AyusOS Control Center**. Pulsa **Ctrl+F** para bu
 
 ### AyusOS Software
 
-> **Disponible en estable · AyusOS Software 0.1.3**
+> **Disponible en estable · AyusOS Software 0.1.4 y Centro de Control 1.0.0-13**
 
 El nuevo centro de software sustituye la experiencia de AyusOS Update. La versión 0.1.1 completa la identidad propia (portada, logotipo, categorías en español, etiqueta Base con origen real en los detalles) y corrige avisos durante la transición desde el actualizador anterior. Al actualizar, la migración conserva las preferencias y el historial de la herramienta anterior. Se ofrece reiniciar una vez para activar el nuevo comprobador y la bandeja sin duplicados; puedes aplazarlo.
 
 Desde la versión 0.1.2, inicia una comprobación al pulsar el icono de actualizaciones de la bandeja y abre directamente esa sección. Si ya hay una consulta o una operación en curso, no inicia una segunda búsqueda. También adopta el nuevo icono oficial de Software en Papirus Teal y AyusOS Icons, y requiere el Centro de Control 1.0.0-12 o posterior. Tras actualizar, cierra y vuelve a iniciar sesión para cargar la nueva bandeja.
 
 La versión 0.1.3 evita que un fallo temporal del CDN oficial de CachyOS bloquee innecesariamente la actualización: para la configuración conocida de un solo servidor CDN, prueba alternativas HTTPS oficiales dentro de la misma transacción ya revisada, sin modificar la lista de servidores ni omitir firmas. Verifica los paquetes exactos; si la descarga falla antes de instalar, informa claramente y permite volver a comprobar. Si una transacción o tarea posterior falla, no reintenta a ciegas. [Prueba real de los casos de fallo en Plasma](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52809502762).
+
+La versión 0.1.4 añade una reparación guiada cuando no se puede descargar el índice de los repositorios oficiales, junto con el Centro de Control 1.0.0-13. Si aparece el aviso correspondiente, pulsa **Reparar servidores oficiales…** en AyusOS Software (o abre Centro de Control → **Reparar servidores oficiales…**). Pulsa **Comprobar → Revisar** y, si el servidor oficial está comentado, elige expresamente **Habilitar mirror.cachyos.org**; si se ofrece una nueva alternativa oficial, puedes elegir **Añadir alternativa verificada**. Confirma la operación y autorízala con tu contraseña. Se verifica la alternativa con los metadatos y un paquete firmado antes de cambiar la lista; se crea una copia de seguridad protegida en `/var/lib/ayusos/config-revisions`. Después, vuelve a comprobar las actualizaciones y revisa la nueva propuesta: no se instala nada automáticamente. También funciona cuando falta el índice local de sincronización, sin modificarlo durante la comprobación ni depender de una actualización parcial.
+
+No cambia listas personalizadas u ordenadas por herramientas de clasificación, no fuerza propuestas pendientes `.pacnew` ni omite firmas. Si no puede validar una alternativa oficial y compatible, se detiene sin cambios. No corrige cualquier tipo de fallo de red o configuración. La cancelación no escribe cambios y, si falla la validación posterior, se restaura la configuración anterior.
+
+[Prueba real de la reparación guiada y recuperación del índice en Plasma](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52847787043) · [Publicación firmada 0.1.4](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/52852848791) · [Actualización pública verificada](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/52853183649).
 
 - **Actualizaciones:** abre AyusOS Software, consulta los paquetes de Pacman, AUR y Flatpak y pulsa **Actualizar todo**. Normalmente solo necesitarás aceptar la propuesta. Se mantienen los permisos, las firmas y las revisiones de recetas AUR cuando corresponden.
 - **Comprobaciones automáticas:** la bandeja consulta novedades por defecto cada tres horas y a los dos minutos de iniciar sesión. Puedes elegir 1, 3, 6, 12 o 24 horas, o desactivarlas. Una consulta vencida se recupera al volver a iniciar sesión; comprobar no significa instalar automáticamente.
