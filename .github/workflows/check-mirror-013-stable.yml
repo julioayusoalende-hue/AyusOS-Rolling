@@ -1,0 +1,30 @@
+name: Verificar actualización estable pública · Software 0.1.3 recuperación de espejo
+on:
+  push:
+    branches: [ci/verify-mirror-recovery-013-52809384799]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: julioayusoalende-hue/AyusOS-Linux
+          ref: a94a4016013f2c768e1ee426cd381f0b44641908
+          path: source
+          persist-credentials: false
+      - name: Validar actualización pública con firmas obligatorias
+        shell: bash
+        run: |
+          pacman-key --init
+          pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
+          pacman-key --lsign-key F3B607488DB35A47
+          sed -i '/^\[options\]/a DisableSandboxNetwork' /etc/pacman.conf
+          sed -i '/^\[core\]$/i[cachyos]\nServer = https://mirror.cachyos.org/repo/$arch/$repo\n' /etc/pacman.conf
+          pacman -Syu --noconfirm --needed curl git gnupg python python-pillow imagemagick
+          bash scripts/check-mirror-013-stable.sh
