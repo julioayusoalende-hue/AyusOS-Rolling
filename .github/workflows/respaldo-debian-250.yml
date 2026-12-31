@@ -1,0 +1,137 @@
+name: Respaldo completo AyusOS Linux Debian 2.5.0
+on:
+  push:
+    branches: ['ci/archive-debian-201']
+    paths: ['.github/workflows/respaldo-debian-250.yml']
+permissions:
+  contents: read
+concurrency:
+  group: archive-debian-250
+  cancel-in-progress: false
+jobs:
+  archive:
+    if: github.repository == 'julioayusoalende-hue/AyusOS-Rolling' && github.ref == 'refs/heads/ci/archive-debian-201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - name: Subir y verificar ISO y adjuntos
+        env:
+          IA_ACCESS_KEY: ${{ secrets.IA_ACCESS_KEY }}
+          IA_SECRET_KEY: ${{ secrets.IA_SECRET_KEY }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, re, shutil, subprocess, time, urllib.parse
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          def cmd(*args, **kwargs):
+              return subprocess.run(['curl','-fsS','--proto','=https','--proto-redir','=https','--connect-timeout','20',*args],check=True,**kwargs)
+          def digest(path):
+              with open(path,'rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
+          # Wait for the approved exact ISO release, verify identity before writing.
+          repo='AyusOS-Linux'; tag='v2.5.0'; iso='AyusOS-Linux-2.5.0-amd64.iso'
+          sha='b0f89e0373b901c221b61bfc07b12320bb07ef2bcd4fb2c69d8eee2a2ab4d0a1'
+          expected_names={iso+'.sha256',iso+'.sha256.sig'}|{f'{iso}.part-{i:02}' for i in range(1,5)}
+          for attempt in range(60):
+              try:
+                  rel=json.loads(cmd('--retry','1','--max-time','45',f'https://api.github.com/repos/julioayusoalende-hue/{repo}/releases/tags/{tag}',stdout=subprocess.PIPE).stdout)
+                  gate=json.loads(cmd('--max-time','45',f'https://api.github.com/repos/julioayusoalende-hue/{repo}/actions/runs/53014532091',stdout=subprocess.PIPE).stdout)
+                  if gate.get('conclusion')=='success' and not rel.get('draft') and not rel.get('prerelease') and rel.get('tag_name')==tag:
+                      ref=json.loads(cmd('--max-time','45',f'https://api.github.com/repos/julioayusoalende-hue/{repo}/git/ref/tags/{tag}',stdout=subprocess.PIPE).stdout)
+                      if ref['object']['sha']!='2caa605eac515f5b634e5ba8eb85f3cd64f27555': raise ValueError('Wrong tag source')
+                      assets=rel['assets']
+                      if {x['name'] for x in assets}!=expected_names: raise ValueError('Unexpected public release assets')
+                      if not all(re.fullmatch('sha256:[0-9a-f]{64}',x.get('digest') or '') for x in assets): raise ValueError('Missing asset digests')
+                      record={'repo':repo,'tag':tag,'sha256':sha,'bytes':sum(x['size'] for x in assets if '.part-' in x['name']),'iso':iso,'url':rel['html_url'],'id':rel['id'],'title':rel['name'],'prerelease':False,'assets':[{'name':x['name'],'size':x['size'],'digest':x['digest'],'url':x['browser_download_url']} for x in assets]}
+                      break
+              except subprocess.CalledProcessError:
+                  pass
+              if attempt==59: raise RuntimeError('Stable release not yet public')
+              time.sleep(20)
+          assert record['bytes']==4913037312
+          iso=record['iso']
+          ident=iso[:-4].lower()+'-'+record['sha256'][:12]
+          base='https://archive.org/download/'+ident+'/'
+          url=lambda name: base+urllib.parse.quote(name,safe='')
+          def metadata():
+              return json.loads(cmd('--retry','4','--max-time','90','https://archive.org/metadata/'+ident,stdout=subprocess.PIPE).stdout)
+          def verify_public(name, size, sha):
+              with subprocess.Popen(['curl','-fsSL','--proto','=https','--proto-redir','=https','--connect-timeout','20','--max-time','7200',url(name)],stdout=subprocess.PIPE) as p:
+                  d=hashlib.sha256()
+                  n=0
+                  while chunk:=p.stdout.read(4*1024*1024):
+                      d.update(chunk)
+                      n+=len(chunk)
+                  if p.wait()!=0:
+                      raise OSError('Public download did not complete')
+                  if n!=size or d.hexdigest()!=sha:
+                      raise ValueError(f'Public bytes/hash mismatch for {name}')
+          def source(asset,p):
+              prefix='https://github.com/julioayusoalende-hue/'+record['repo']+'/releases/download/'+record['tag']+'/'
+              if asset['url']!=prefix+urllib.parse.quote(asset['name'],safe=''): raise ValueError('Unexpected source')
+              cmd('-L','--retry','4','--max-time','1200','--output',str(p),asset['url'])
+              if p.stat().st_size!=asset['size'] or 'sha256:'+digest(p)!=asset['digest']: raise ValueError(f"GitHub asset mismatch {p.name}")
+          key,secret=(os.environ.get(x,'') for x in ('IA_ACCESS_KEY','IA_SECRET_KEY'))
+          def publish(p):
+              if not all(re.fullmatch(r'[A-Za-z0-9_+=./-]+',v) for v in (key,secret)):
+                  raise ValueError('Internet Archive credentials are unavailable or invalid for this job')
+              title=iso[:-4].replace('-',' ')+(' (pre-release)' if record['prerelease'] else '')
+              headers=[f'Authorization: LOW {key}:{secret}','x-archive-auto-make-bucket:1','x-archive-meta-mediatype:software','x-archive-meta-collection:open_source_software','x-archive-meta-creator:AyusOS',f'x-archive-meta-title:{title}',f"x-archive-meta-description:Verified stable release backup. Original GitHub release: {record['url']}"]
+              print(f'Uploading {p.name}: {p.stat().st_size} bytes (one bounded attempt)',flush=True)
+              cmd('--retry','0','--max-time','10800','--header','@-','--upload-file',str(p),'--output','/dev/null','--write-out','upload_http=%{http_code} sent=%{size_upload} seconds=%{time_total}\\n','https://s3.us.archive.org/'+ident+'/'+urllib.parse.quote(p.name,safe=''),input=('\n'.join(headers)+'\n').encode())
+          with TemporaryDirectory() as work:
+              root=Path(work)
+              existing=metadata()
+              if existing.get('metadata') and record['url'] not in str(existing['metadata'].get('description','')):
+                  raise RuntimeError('Existing Archive item has different provenance; nothing overwritten')
+              present={f['name'] for f in existing.get('files',[])}
+              parts=sorted((a for a in record['assets'] if a['name'].startswith(iso+'.part-')),key=lambda a:a['name'])
+              if not parts or [a['name'] for a in parts]!=[f'{iso}.part-{i:02}' for i in range(1,len(parts)+1)]:
+                  raise ValueError('ISO parts not consecutive')
+              small=[a for a in record['assets'] if a not in parts and not a['name'].endswith('.parts.sha256')]
+              for a in small: source(a,root/a['name'])
+              if (root/(iso+'.sha256')).read_text().split()[0]!=record['sha256']:
+                  raise ValueError('Original checksum changed')
+              key_file=root/'official.asc'
+              cmd('-L','--max-time','60','--output',str(key_file),'https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/2caa605eac515f5b634e5ba8eb85f3cd64f27555/updates/ayusos-archive.asc')
+              key_info=subprocess.check_output(['gpg','--batch','--show-keys','--with-colons',str(key_file)],text=True)
+              assert next(line.split(':')[9] for line in key_info.splitlines() if line.startswith('fpr:'))=='D4556BDD015EBB368A903913B9EBD8201A2EEA9E'
+              keyring=root/'official.gpg'
+              with key_file.open('rb') as pub,keyring.open('wb') as out: subprocess.run(['gpg','--dearmor'],stdin=pub,stdout=out,check=True)
+              subprocess.run(['gpgv','--keyring',str(keyring),str(root/(iso+'.sha256.sig')),str(root/(iso+'.sha256'))],check=True)
+              if iso not in present:
+                  if not (key and secret): raise RuntimeError('Internet Archive credentials unavailable for this branch')
+                  with open(root/iso,'wb') as out:
+                      for a in parts:
+                          p=root/a['name']
+                          source(a,p)
+                          with open(p,'rb') as f: shutil.copyfileobj(f,out,4*1024*1024)
+                          p.unlink()
+                  if (root/iso).stat().st_size!=record['bytes'] or digest(root/iso)!=record['sha256']:
+                      raise ValueError('Rebuilt ISO mismatch')
+                  # Recheck after rebuilding: never repeat a late-arriving previous upload.
+                  latest=metadata()
+                  if latest.get('metadata') and record['url'] not in str(latest['metadata'].get('description','')):
+                      raise RuntimeError('Existing Archive item has different provenance; nothing overwritten')
+                  if iso in {f['name'] for f in latest.get('files',[])}:
+                      print('ISO appeared after the previous attempt; verify it without reuploading',flush=True)
+                  else:
+                      publish(root/iso)
+              def verify_after_ingest(name,n,sha):
+                  for i in range(15):
+                      try:
+                          verify_public(name,n,sha)
+                          return
+                      except OSError:
+                          if i==14: raise
+                          time.sleep(20)
+              verify_after_ingest(iso,record['bytes'],record['sha256'])
+              for a in small:
+                  latest=metadata()
+                  if latest.get('metadata') and record['url'] not in str(latest['metadata'].get('description','')):
+                      raise RuntimeError('Existing Archive item has different provenance; nothing overwritten')
+                  if a['name'] not in {f['name'] for f in latest.get('files',[])}: publish(root/a['name'])
+                  verify_after_ingest(a['name'],a['size'],a['digest'].split(':',1)[1])
+              summary=f"Verified public ISO: https://archive.org/details/{ident} | {record['bytes']} bytes | SHA-256 {record['sha256']}"
+              print('INTERNET_ARCHIVE_DEBIAN25_PUBLIC_SIGNED_BYTES_PASS',summary)
+              with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f: f.write(summary+'\n')
+          PY
