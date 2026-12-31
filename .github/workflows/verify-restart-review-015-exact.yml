@@ -1,0 +1,30 @@
+name: Verificar actualización estable pública · Software 0.1.5 revisión de reinicios
+on:
+  push:
+    branches: [ci/verify-restart-review-015-53015106245]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: julioayusoalende-hue/AyusOS-Linux
+          ref: c9ab8511cbf7a74d50296dac0240f51230b4a438
+          path: source
+          persist-credentials: false
+      - name: Validar actualización pública con firmas obligatorias
+        shell: bash
+        run: |
+          pacman-key --init
+          pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
+          pacman-key --lsign-key F3B607488DB35A47
+          sed -i '/^\[options\]/a DisableSandboxNetwork' /etc/pacman.conf
+          sed -i '/^\[core\]$/i[cachyos]\nServer = https://mirror.cachyos.org/repo/$arch/$repo\n' /etc/pacman.conf
+          pacman -Syu --noconfirm --needed curl git gnupg python python-pillow imagemagick
+          bash scripts/check-restart-review-015-exact-stable.sh
