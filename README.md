@@ -6,9 +6,11 @@
 
 Prueba AyusOS desde un USB e instálalo con Calamares. El Centro de control reúne herramientas para revisar el equipo, actualizar paquetes y recuperar el escritorio.
 
+**[Descargar AyusOS Rolling 2.5 estable · SourceForge (ISO completa)](https://downloads.sourceforge.net/project/ayusos-linux/rolling/2.5/ayusos-rolling-2.5-x86_64.iso)** · [SHA-256 SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/rolling/2.5/ayusos-rolling-2.5-x86_64.iso.sha256) · [Firma SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/rolling/2.5/ayusos-rolling-2.5-x86_64.iso.sha256.sig)
+
 **[Descargar AyusOS Rolling 2.5 estable · GitHub (cuatro partes)](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v2.5)** · [SHA-256](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/ayusos-rolling-2.5-x86_64.iso.sha256) · [Firma oficial](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/ayusos-rolling-2.5-x86_64.iso.sha256.sig)
 
-Las ISO completas 2.5 de SourceForge e Internet Archive están en sincronización; se enlazarán tras verificar todos sus bytes.
+La ISO completa de SourceForge se ha [verificado íntegramente, con su firma](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52994130366). Internet Archive sigue en sincronización; su enlace se añadirá cuando se verifiquen todos los bytes.
 
 [Web oficial](https://julioayusoalende-hue.github.io/AyusOS-Linux/) · **[📚 Wiki oficial y guía de usuario](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki)** · [Guía de esta edición](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Rolling)
 
@@ -20,7 +22,9 @@ Las ISO completas 2.5 de SourceForge e Internet Archive están en sincronizació
 
 ## Descargar y verificar la ISO
 
-La ISO 2.5 estable ocupa **7.227.963.392 bytes (6,73 GiB)**. Descarga las cuatro partes desde [la publicación oficial](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v2.5) en la misma carpeta, junto a los archivos de verificación. Necesitarás unos 13,5 GiB libres para reunirlas y guardar la imagen final.
+La ISO 2.5 estable ocupa **7.227.963.392 bytes (6,73 GiB)**. Para la ISO completa de [SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/rolling/2.5/ayusos-rolling-2.5-x86_64.iso), descarga también [SHA-256](https://downloads.sourceforge.net/project/ayusos-linux/rolling/2.5/ayusos-rolling-2.5-x86_64.iso.sha256) y [firma](https://downloads.sourceforge.net/project/ayusos-linux/rolling/2.5/ayusos-rolling-2.5-x86_64.iso.sha256.sig); verifica la firma y ejecuta `sha256sum -c ayusos-rolling-2.5-x86_64.iso.sha256`. No necesitas unir partes ni descargar `PARTS.sha256` si usas SourceForge.
+
+Para GitHub, descarga las cuatro partes desde [la publicación oficial](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v2.5) en la misma carpeta, junto a los archivos de verificación. Necesitarás unos 13,5 GiB libres para reunirlas y guardar la imagen final.
 
 [Parte 1](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/ayusos-rolling-2.5-x86_64.iso.part-01) · [Parte 2](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/ayusos-rolling-2.5-x86_64.iso.part-02) · [Parte 3](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/ayusos-rolling-2.5-x86_64.iso.part-03) · [Parte 4](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/ayusos-rolling-2.5-x86_64.iso.part-04) · [Sumas de partes](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/PARTS.sha256) · [SHA-256 ISO](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/ayusos-rolling-2.5-x86_64.iso.sha256) · [Firma ISO](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/ayusos-rolling-2.5-x86_64.iso.sha256.sig) · [Manifiesto y firma](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/SHA256SUMS) · [Firma del manifiesto](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/SHA256SUMS.sig) · [Clave pública oficial fijada](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/9a95195634205b4fc868dc042ad5c14637d7619f/branding/packages/ayusos.asc).
 
