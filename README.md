@@ -6,7 +6,9 @@
 
 Prueba AyusOS desde un USB e instálalo con Calamares. El Centro de control reúne herramientas para revisar el equipo, actualizar paquetes y recuperar el escritorio.
 
-**[Descargar ISO 2.0 en SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/rolling/2.0/ayusos-rolling-2.0-x86_64.iso)** · **[Descargar ISO 2.0 en Internet Archive](https://archive.org/download/ayusos-rolling-2.0-7402a1871b25/ayusos-rolling-2.0-x86_64.iso)** · [SHA-256](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.0/ayusos-rolling-2.0-x86_64.iso.sha256)
+**[Descargar AyusOS Rolling 2.5 estable · GitHub (cuatro partes)](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v2.5)** · [SHA-256](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/ayusos-rolling-2.5-x86_64.iso.sha256) · [Firma oficial](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/ayusos-rolling-2.5-x86_64.iso.sha256.sig)
+
+Las ISO completas 2.5 de SourceForge e Internet Archive están en sincronización; se enlazarán tras verificar todos sus bytes.
 
 [Web oficial](https://julioayusoalende-hue.github.io/AyusOS-Linux/) · **[📚 Wiki oficial y guía de usuario](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki)** · [Guía de esta edición](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Rolling)
 
@@ -18,34 +20,28 @@ Prueba AyusOS desde un USB e instálalo con Calamares. El Centro de control reú
 
 ## Descargar y verificar la ISO
 
-Elige **uno** de los dos servidores de arriba para descargar la imagen completa de 3,51 GiB. Guarda el [archivo de verificación](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.0/ayusos-rolling-2.0-x86_64.iso.sha256) junto a la ISO y ejecuta en esa carpeta la siguiente orden.
+La ISO 2.5 estable ocupa **7.227.963.392 bytes (6,73 GiB)**. Descarga las cuatro partes desde [la publicación oficial](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v2.5) en la misma carpeta, junto a los archivos de verificación. Necesitarás unos 13,5 GiB libres para reunirlas y guardar la imagen final.
+
+[Parte 1](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/ayusos-rolling-2.5-x86_64.iso.part-01) · [Parte 2](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/ayusos-rolling-2.5-x86_64.iso.part-02) · [Parte 3](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/ayusos-rolling-2.5-x86_64.iso.part-03) · [Parte 4](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/ayusos-rolling-2.5-x86_64.iso.part-04) · [Sumas de partes](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/PARTS.sha256) · [SHA-256 ISO](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/ayusos-rolling-2.5-x86_64.iso.sha256) · [Firma ISO](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/ayusos-rolling-2.5-x86_64.iso.sha256.sig) · [Manifiesto y firma](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/SHA256SUMS) · [Firma del manifiesto](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/SHA256SUMS.sig) · [Clave pública oficial fijada](https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/9a95195634205b4fc868dc042ad5c14637d7619f/branding/packages/ayusos.asc).
+
+Comprueba que la huella de la clave pública sea `6CE1E4751A400903E43BE89C57F5D9D9BB75A13D` y verifica la firma del archivo SHA-256 (subclave de firma `15AB5B29EF10D50B52A5E5B4FD82E34E6FEAD5A0`). Guarda la clave pública como `ayusos.asc`. En Linux:
 
 ```bash
-sha256sum -c ayusos-rolling-2.0-x86_64.iso.sha256
+gpg --show-keys --with-fingerprint ayusos.asc
+gpg --dearmor < ayusos.asc > ayusos-rolling-release.gpg
+gpgv --keyring "$PWD/ayusos-rolling-release.gpg" ayusos-rolling-2.5-x86_64.iso.sha256.sig ayusos-rolling-2.5-x86_64.iso.sha256 &&
+sha256sum -c PARTS.sha256 &&
+cat ayusos-rolling-2.5-x86_64.iso.part-0{1,2,3,4} > ayusos-rolling-2.5-x86_64.iso &&
+sha256sum -c ayusos-rolling-2.5-x86_64.iso.sha256
 ```
 
-Comprueba que el resultado sea correcto antes de grabar el USB. [Copia de la suma en Internet Archive](https://archive.org/download/ayusos-rolling-2.0-7402a1871b25/ayusos-rolling-2.0-x86_64.iso.sha256) · [Notas de la versión 2.0](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v2.0)
+SHA-256 de la ISO: `09ccaa2604548bfe39552817ddf61c22036fbaa801cd27f1843d321c505ba7df`. Continúa solo si la firma y las sumas son correctas. [Pruebas nativas BIOS/UEFI](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52983802712) · [Verificación de las descargas públicas firmadas](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/52993997595).
 
-<details>
-<summary>Descarga alternativa desde GitHub en dos partes</summary>
-
-Descarga los cuatro archivos en la misma carpeta. Necesitarás unos 7,1 GiB libres para guardar las partes y la imagen final.
-
-[Parte 1](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.0/ayusos-rolling-2.0-x86_64.iso.part-01) · [Parte 2](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.0/ayusos-rolling-2.0-x86_64.iso.part-02) · [Sumas de las partes](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.0/ayusos-rolling-2.0-x86_64.iso.parts.sha256) · [Suma de la ISO](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.0/ayusos-rolling-2.0-x86_64.iso.sha256)
-
-En Linux, ejecuta las tres órdenes encadenadas para verificar las partes antes de unirlas y comprobar después la imagen completa.
-
-```bash
-sha256sum -c ayusos-rolling-2.0-x86_64.iso.parts.sha256 &&
-cat ayusos-rolling-2.0-x86_64.iso.part-01 ayusos-rolling-2.0-x86_64.iso.part-02 > ayusos-rolling-2.0-x86_64.iso &&
-sha256sum -c ayusos-rolling-2.0-x86_64.iso.sha256
-```
-
-</details>
+**Histórica 2.0:** [SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/rolling/2.0/ayusos-rolling-2.0-x86_64.iso) · [Internet Archive](https://archive.org/download/ayusos-rolling-2.0-7402a1871b25/ayusos-rolling-2.0-x86_64.iso) · [GitHub](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v2.0). No son las descargas de la 2.5.
 
 ## Novedades por Pacman
 
-**La ISO estable sigue siendo la 2.0.** Las novedades posteriores, entre ellas AyusOS Doctor y Quietud de Jade, llegan al actualizar el sistema instalado. Si ya tienes el repositorio firmado `[ayusos]` y `ayusos-apps`, actualiza una vez desde el actualizador anterior o ejecuta `sudo pacman -Syu`. Tras la migración, abre **AyusOS Software**. No necesitas una nueva ISO. Si vienes de la primera 1.5 sin el repositorio, [recupéralo sin reinstalar](#actualizar-limine-editor).
+**La nueva ISO estable 2.5 integra las mejoras publicadas desde la 2.0**, entre ellas AyusOS Doctor, Quietud de Jade, mantenimiento integrado y reparación segura de errores HTTP 416. Las instalaciones existentes reciben las mejoras por Pacman. Si ya tienes el repositorio firmado `[ayusos]` y `ayusos-apps`, actualiza una vez desde el actualizador anterior o ejecuta `sudo pacman -Syu`. Tras la migración, abre **AyusOS Software**. No necesitas una nueva ISO. Si vienes de la primera 1.5 sin el repositorio, [recupéralo sin reinstalar](#actualizar-limine-editor).
 
 Abre **AyusOS Herramientas → AyusOS Control Center**. Pulsa **Ctrl+F** para buscar entre doce accesos o **Ctrl+D** para abrir Doctor.
 
@@ -133,18 +129,18 @@ No cambia listas personalizadas u ordenadas por herramientas de clasificación, 
 
 [AyusOS Linux 2.0.1, edición Debian](https://github.com/julioayusoalende-hue/AyusOS-Linux/releases/tag/v2.0.1)
 
-Ediciones anteriores · [1.5 estable](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.5) · [1.0 estable](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.0) · [1.0 BETA1 en GitHub](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.0-beta1) · [ISO de 1.0 BETA1 en SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/rolling/1.0-beta1/ayusos-rolling-1.0-beta1-x86_64.iso)
+Ediciones anteriores · [2.0 histórica](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v2.0) · [1.5 estable](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.5) · [1.0 estable](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.0) · [1.0 BETA1 en GitHub](https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v1.0-beta1) · [ISO de 1.0 BETA1 en SourceForge](https://downloads.sourceforge.net/project/ayusos-linux/rolling/1.0-beta1/ayusos-rolling-1.0-beta1-x86_64.iso)
 
 ## Probar e instalar
 
-Guarda una copia externa de tus datos. La 2.0 exige un disco de al menos 24 GiB y comprueba que la raíz montada tenga 16 GiB libres. Recomendamos 40 GiB para una máquina virtual.
+Guarda una copia externa de tus datos. La 2.5 se ha probado con Calamares en BIOS/GRUB/ext4 sin conexión y en UEFI/Limine/Btrfs con conexión; la instalación UEFI incluye recuperación real desde instantánea. Reserva un disco de al menos 24 GiB y 16 GiB libres en la raíz preparada. Las pruebas en VM no certifican todo el hardware. Recomendamos 40 GiB para una máquina virtual.
 
 1. En un equipo físico, graba la ISO en un USB con un programa de creación de medios de arranque. En una máquina virtual, conecta la ISO como unidad óptica. Las pruebas automatizadas usan un disco virtual de 32 GB.
 2. Arranca la sesión Live. Desde **AyusOS Bienvenida**, abre **Instalar AyusOS** para iniciar Calamares.
 3. Selecciona idioma, teclado, gestor de arranque y particiones. KDE Plasma es el escritorio de esta edición. La instalación descarga paquetes y requiere conexión a Internet.
 4. Revisa el disco y las operaciones en **Resumen** antes de iniciar la instalación. Una vez terminada, reinicia y retira el medio Live.
 
-### Capturas de la ISO estable 2.0
+### Capturas históricas de la ISO 2.0
 
 <details>
 <summary>Centro de control de la versión 2.0 antes de actualizar</summary>
