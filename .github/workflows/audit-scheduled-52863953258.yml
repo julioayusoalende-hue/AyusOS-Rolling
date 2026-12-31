@@ -1,0 +1,53 @@
+name: Audit scheduled Rolling ABI rebuild 52863953258 (read only)
+on:
+  push:
+    branches: [ci/audit-scheduled-52863953258]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    steps:
+      - name: Install disposable verification tools
+        shell: bash
+        run: |
+          pacman-key --init
+          pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
+          pacman-key --lsign-key F3B607488DB35A47
+          sed -i '/^\[options\]/a DisableSandboxNetwork' /etc/pacman.conf
+          sed -i '/^\[core\]$/i[cachyos]\nServer = https://mirror.cachyos.org/repo/$arch/$repo\n' /etc/pacman.conf
+          pacman -Syu --noconfirm --needed curl git gnupg python python-pillow imagemagick
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: julioayusoalende-hue/AyusOS-Linux
+          ref: 6c9e2ec3ee5244c2d2100cb2e6826c6f50d44dee
+          path: source
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: julioayusoalende-hue/AyusOS-Software
+          ref: 31e98f10da7f3090d6b5e5dd4792c9295fa35933
+          path: test-only
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify both signed public snapshots, content differences, and actual normal update
+        run: |
+          test "$(git -C source rev-parse HEAD^{tree})" = 4482eca72b743ec34095ec1f16a2572f7575dc17
+          test "$(git -C test-only rev-parse HEAD^1)" = 834321c7cf70277efcacb801f5830805a9855132
+          diff -u <(printf '%s\n' .github/workflows/ayusos-local-inventory-artifact-lab.yml tests/ayus_plan_real_lab.sh) <(git -C test-only diff --name-only HEAD^ HEAD)
+          bash scripts/audit-scheduled-52863953258.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: scheduled-abi-rebuild-evidence
+          path: |
+            current/six.tsv
+            prior/six.tsv
+            current/input.lock
+            prior/input.lock
+            alpm-evidence
+          if-no-files-found: warn
