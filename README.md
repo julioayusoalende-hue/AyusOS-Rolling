@@ -51,7 +51,7 @@ Abre **AyusOS Herramientas → AyusOS Control Center**. Pulsa **Ctrl+F** para bu
 
 ### AyusOS Software
 
-> **Disponible en estable · AyusOS Software 0.1.4 y Centro de Control 1.0.0-13**
+> **Disponible en estable · AyusOS Software 0.1.5 y Centro de Control 1.0.0-13**
 
 El nuevo centro de software sustituye la experiencia de AyusOS Update. La versión 0.1.1 completa la identidad propia (portada, logotipo, categorías en español, etiqueta Base con origen real en los detalles) y corrige avisos durante la transición desde el actualizador anterior. Al actualizar, la migración conserva las preferencias y el historial de la herramienta anterior. Se ofrece reiniciar una vez para activar el nuevo comprobador y la bandeja sin duplicados; puedes aplazarlo.
 
@@ -64,6 +64,10 @@ La versión 0.1.4 añade una reparación guiada cuando no se puede descargar el 
 No cambia listas personalizadas u ordenadas por herramientas de clasificación, no fuerza propuestas pendientes `.pacnew` ni omite firmas. Si no puede validar una alternativa oficial y compatible, se detiene sin cambios. No corrige cualquier tipo de fallo de red o configuración. La cancelación no escribe cambios y, si falla la validación posterior, se restaura la configuración anterior.
 
 [Prueba real de la reparación guiada y recuperación del índice en Plasma](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52847787043) · [Publicación firmada 0.1.4](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/52852848791) · [Actualización pública verificada](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/52853183649).
+
+**Nueva versión 0.1.5 (disponible por Pacman).** Corrige el aviso falso «No se pudo confirmar la operación» al finalizar una actualización cuando el comprobador aún tiene una consulta o mantenimiento en curso. La revisión automática de reinicios espera hasta cinco minutos y vuelve a consultar únicamente el estado; nunca reintenta un reinicio ni una acción. Si la espera se prolonga, las recomendaciones quedan en **Reinicios pendientes** de la bandeja. Los errores reales siguen mostrando su aviso y los reinicios de equipo o servicios continúan siendo voluntarios. La compilación Release elimina información de depuración innecesaria y libera unos 175 MiB de espacio al actualizar desde el paquete anterior. La ISO Rolling 2.5 publicada no se ha sustituido: basta con actualizar el sistema.
+
+[Prueba real de actualización y revisión de reinicios en Plasma](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/53024559158) · [Paquete Release y 42 pruebas](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/53015106245) · [Publicación firmada 0.1.5](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/53028170040) · [Actualización pública verificada](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/53028463587) · [Código exacto](https://github.com/julioayusoalende-hue/AyusOS-Software/tree/ebe14e3681a672ed9440ea39f7a98df0ad777fee).
 
 - **Actualizaciones:** abre AyusOS Software, consulta los paquetes de Pacman, AUR y Flatpak y pulsa **Actualizar todo**. Normalmente solo necesitarás aceptar la propuesta. Se mantienen los permisos, las firmas y las revisiones de recetas AUR cuando corresponden.
 - **Comprobaciones automáticas:** la bandeja consulta novedades por defecto cada tres horas y a los dos minutos de iniciar sesión. Puedes elegir 1, 3, 6, 12 o 24 horas, o desactivarlas. Una consulta vencida se recupera al volver a iniciar sesión; comprobar no significa instalar automáticamente.
