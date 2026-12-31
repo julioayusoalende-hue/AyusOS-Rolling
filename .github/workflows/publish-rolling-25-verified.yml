@@ -1,0 +1,182 @@
+name: Publicar Rolling 2.5 exacta y firmada
+on:
+  push:
+    branches: [ci/publish-rolling-25-verified]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ayusos-rolling-iso-mensual
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_REPO: julioayusoalende-hue/AyusOS-Rolling
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_REPO: julioayusoalende-hue/AyusOS-Linux
+      ISO: ayusos-rolling-2.5-x86_64.iso
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: julioayusoalende-hue/AyusOS-Linux
+          ref: 9a95195634205b4fc868dc042ad5c14637d7619f
+          path: source
+          persist-credentials: false
+      - name: Esperar únicamente la exportación exacta
+        run: |
+          set -Eeuo pipefail
+          for n in {1..120}; do
+            run=$(gh api repos/$SOURCE_REPO/actions/runs/52993746122)
+            jq -e '.head_sha=="12c9e01c46f58690126f1ec41a9fa443fd29758e"' <<<"$run" >/dev/null
+            if [[ $(jq -r .status <<<"$run") == completed ]]; then
+              jq -e '.conclusion=="success"' <<<"$run"
+              break
+            fi
+            sleep 15
+          done
+          jq -e '.status=="completed" and .conclusion=="success"' <<<"$run"
+          gh api repos/$SOURCE_REPO/actions/runs/52983802712 | jq -e '.head_sha=="a651e84258142899665e65495873eff49d213456" and .conclusion=="success"'
+          gh api repos/$SOURCE_REPO/actions/runs/52983802712/jobs | jq -e '.jobs|length==2 and all(.[];.conclusion=="success")'
+          asset=$(gh api repos/$SOURCE_REPO/actions/runs/52993746122/artifacts | jq -ec '[.artifacts[]|select(.expired==false and .name=="rolling25-release-exact")]|select(length==1)|.[0]')
+          id=$(jq -r .id <<<"$asset")
+          digest=$(jq -r .digest <<<"$asset")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          gh api repos/$SOURCE_REPO/actions/artifacts/$id/zip > export.zip
+          echo "${digest#sha256:}  export.zip" | sha256sum --strict -c -
+          mkdir release
+          unzip -q export.zip -d release
+          rm -- export.zip
+          cd release
+          test "$(cat source-commit.txt)" = 9a95195634205b4fc868dc042ad5c14637d7619f
+          test "$(cat ISO_BYTES)" = 7227963392
+          sha256sum -c PARTS.sha256
+          test "$(find . -name "$ISO.part-*" | wc -l)" = 4
+          test "$(stat -c %s "$ISO.part-01")" = 1900000000
+          test "$(stat -c %s "$ISO.part-02")" = 1900000000
+          test "$(stat -c %s "$ISO.part-03")" = 1900000000
+          test "$(stat -c %s "$ISO.part-04")" = 1527963392
+          cat "$ISO".part-* | sha256sum | grep -Fx '09ccaa2604548bfe39552817ddf61c22036fbaa801cd27f1843d321c505ba7df  -'
+          grep -Fx "09ccaa2604548bfe39552817ddf61c22036fbaa801cd27f1843d321c505ba7df  $ISO" "$ISO.sha256"
+          grep -Fx '18c2d20d6e56b0a7f0d017fc15adb767dd23c4b5d78e3560e5201ae48803e14d  -' HTTP416_HELPER_SHA256
+          cat "$ISO.sha256" PARTS.sha256 >SHA256SUMS
+          echo EXACT_RELEASE_BYTES_PASS
+      - name: Firmar manifiestos con la clave oficial existente
+        env:
+          AYUSOS_SIGNING_SUBKEY: ${{ secrets.AYUSOS_SIGNING_SUBKEY }}
+          AYUSOS_SIGNING_PASSPHRASE: ${{ secrets.AYUSOS_SIGNING_PASSPHRASE }}
+        run: |
+          set -Eeuo pipefail
+          fingerprint=6CE1E4751A400903E43BE89C57F5D9D9BB75A13D
+          test -n "$AYUSOS_SIGNING_SUBKEY" && test -n "$AYUSOS_SIGNING_PASSPHRASE"
+          export GNUPGHOME=$(mktemp -d)
+          trap 'gpgconf --kill gpg-agent || true; rm -rf -- "$GNUPGHOME"' EXIT
+          chmod 700 "$GNUPGHOME"
+          printf '%s\n' "$AYUSOS_SIGNING_SUBKEY" | gpg --batch --import
+          unset AYUSOS_SIGNING_SUBKEY
+          gpg --batch --dearmor <source/branding/packages/ayusos.asc >official.gpg
+          test "$(gpg --batch --show-keys --with-colons source/branding/packages/ayusos.asc | awk -F: '$1=="fpr"&&!n++{print $10}')" = "$fingerprint"
+          for f in "release/$ISO.sha256" release/SHA256SUMS; do
+            gpg --batch --no-tty --pinentry-mode loopback --passphrase-fd 3 --local-user "$fingerprint" --output "$f.sig" --detach-sign "$f" 3<<<"$AYUSOS_SIGNING_PASSPHRASE"
+            gpgv --keyring "$PWD/official.gpg" "$f.sig" "$f"
+          done
+          echo OFFICIAL_ISO_MANIFEST_SIGNED_PASS
+      - name: Publicar sólo nueva estable v2.5 y verificar desde descarga pública
+        run: |
+          set -Eeuo pipefail
+          if gh release view v2.5 >/dev/null 2>&1; then echo 'v2.5 ya existe; no sustituir'; exit 1; fi
+          cat >notes.md <<'NOTES'
+          # AyusOS Rolling 2.5 estable
+          
+          KDE Plasma · base Arch/CachyOS · AyusOS Software con recuperación segura HTTP 416, actualizaciones y mantenimiento integrados. Quietud de Jade y galería de 13 parejas, identidad AyusOS, LibreOffice y protección Snapper/Limine.
+          
+          Validación real BIOS/GRUB/ext4 y UEFI/Limine/Btrfs, instalación y arranque, Writer/Calc, Software y recuperación desde snapshot. [Pruebas exactas](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52983802712) · [Código de la ISO](https://github.com/julioayusoalende-hue/AyusOS-Linux/tree/9a95195634205b4fc868dc042ad5c14637d7619f).
+          
+          Descarga las cuatro partes numeradas y únelas en orden: `cat ayusos-rolling-2.5-x86_64.iso.part-* > ayusos-rolling-2.5-x86_64.iso`. Comprueba `sha256sum -c ayusos-rolling-2.5-x86_64.iso.sha256`. El manifiesto y su firma oficial están incluidos. Los espejos de ISO completa se verificarán por separado.
+          NOTES
+          gh release create v2.5 --target 3a15e3d3121e1cc0d3d29dc9117f2211368630fc --title 'AyusOS Rolling 2.5 estable' --notes-file notes.md --draft
+          cd release
+          gh release upload v2.5 "$ISO".part-* "$ISO.sha256" "$ISO.sha256.sig" SHA256SUMS SHA256SUMS.sig PARTS.sha256 ISO_BYTES source-commit.txt HTTP416_HELPER_SHA256 public-input.lock
+          gh release view v2.5 --json assets,isDraft > draft.json
+          python3 - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          r=json.load(open("draft.json")); assert r["isDraft"]
+          expected=set(["SHA256SUMS","SHA256SUMS.sig","PARTS.sha256","ISO_BYTES","source-commit.txt","HTTP416_HELPER_SHA256","public-input.lock"])
+          expected.update(p.name for p in Path(".").glob("*.iso.part-*")); expected.update(p.name for p in Path(".").glob("*.iso.sha256*"))
+          assert {a["name"] for a in r["assets"]}==expected
+          for a in r["assets"]: assert Path(a["name"]).stat().st_size==a["size"],a
+          PY
+          gh release edit v2.5 --draft=false --latest
+          gh release view v2.5 --json isDraft,isPrerelease,url | jq -e '.isDraft==false and .isPrerelease==false'
+          base=https://github.com/$GH_REPO/releases/download/v2.5
+          curl -fsSL --retry 3 "$base/$ISO.sha256" | cmp - "$ISO.sha256"
+          curl -fsSL --retry 3 "$base/$ISO.sha256.sig" | cmp - "$ISO.sha256.sig"
+          gpgv --keyring "$GITHUB_WORKSPACE/official.gpg" "$ISO.sha256.sig" "$ISO.sha256"
+          for p in "$ISO".part-*; do
+            expected=$(sha256sum "$p"|cut -d' ' -f1)
+            actual=$(curl -fsSL --retry 3 "$base/$p"|sha256sum|cut -d' ' -f1)
+            test "$actual" = "$expected"
+          done
+          echo GITHUB_ROLLING_25_PUBLIC_SIGNED_BYTES_PASS
+  archive:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    concurrency:
+      group: archive-rolling-stable
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 3a15e3d3121e1cc0d3d29dc9117f2211368630fc
+          path: policy
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: julioayusoalende-hue/AyusOS-Linux
+          ref: 9a95195634205b4fc868dc042ad5c14637d7619f
+          path: source
+          persist-credentials: false
+      - name: Subir y verificar la ISO completa y firma en Internet Archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IA_ACCESS_KEY: ${{ secrets.IA_ACCESS_KEY }}
+          IA_SECRET_KEY: ${{ secrets.IA_SECRET_KEY }}
+        run: |
+          set -Eeuo pipefail
+          test -n "$IA_ACCESS_KEY" && test -n "$IA_SECRET_KEY"
+          gpg --dearmor <source/branding/packages/ayusos.asc >official.gpg
+          mkdir archive
+          python3 - <<'PY'
+          import importlib.util,json,subprocess,time
+          from pathlib import Path
+          spec=importlib.util.spec_from_file_location("archive","policy/scripts/archive-release.py"); a=importlib.util.module_from_spec(spec);spec.loader.exec_module(a)
+          release=a.gh(a.API+"/tags/v2.5"); folder=Path("archive").resolve()
+          target,checksum,sha=a.assemble(release,folder)
+          assert sha=="09ccaa2604548bfe39552817ddf61c22036fbaa801cd27f1843d321c505ba7df" and target.stat().st_size==7227963392
+          signature=folder/(checksum.name+".sig")
+          a.download(a.BASE+"/v2.5/"+signature.name,signature,4096)
+          subprocess.run(["gpgv","--keyring",str(Path("official.gpg").resolve()),str(signature),str(checksum)],check=True)
+          identifier="ayusos-rolling-2.5-09ccaa260454"; url="https://archive.org/download/"+identifier+"/"+target.name
+          metadata=folder/"metadata.json"; a.download("https://archive.org/metadata/"+identifier,metadata,4*1024*1024)
+          files={f["name"]:f for f in json.loads(metadata.read_text()).get("files",[])}
+          for file in (target,checksum,signature):
+              if file.name not in files: a.upload(identifier,file,"2.5")
+              else: assert int(files[file.name]["size"])==file.stat().st_size
+          for n in range(30):
+              try:
+                  a.download(url+".sha256",folder/"public.sha256",512)
+                  a.download(url+".sha256.sig",folder/"public.sig",4096)
+                  assert (folder/"public.sha256").read_bytes()==checksum.read_bytes() and (folder/"public.sig").read_bytes()==signature.read_bytes()
+                  break
+              except (subprocess.CalledProcessError,AssertionError): time.sleep(30)
+          else: raise RuntimeError("Signed checksum not public yet")
+          subprocess.run(["gpgv","--keyring",str(Path("official.gpg").resolve()),str(folder/"public.sig"),str(folder/"public.sha256")],check=True)
+          a.verify_archive(url,7227963392,sha)
+          print("INTERNET_ARCHIVE_ROLLING_25_SIGNED_BYTES_PASS",url)
+          PY
