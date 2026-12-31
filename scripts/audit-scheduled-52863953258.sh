@@ -1,7 +1,7 @@
 #!/bin/bash
 set -Eeuo pipefail
 test "$GITHUB_ACTIONS" = true
-test "$GITHUB_REF" = refs/heads/ci/audit-scheduled-52863953258
+test "$GITHUB_REF" = refs/heads/ci/audit-scheduled-52863953258-v2
 previous=2a8936f6f87a46bef06d2bb79a67679a3a457ff8
 current=fb8f17857c2a732a40db606edbe2a37867595fb5
 repo=https://github.com/julioayusoalende-hue/AyusOS-Rolling.git
@@ -128,8 +128,24 @@ for old in sorted(a.iterdir()):
                 assert f[p]==g[p],(old.name,p,'runtime source drift')
 PY
 echo PACKAGE_CONTENT_STRUCTURE_AND_RUNTIME_SOURCE_PASS
+# Nonbinary generated GRUB image must have exact decoded pixel content.
+python - <<'PY'
+from pathlib import Path
+from PIL import Image,ImageChops
+p="ayusos-branding/usr/share/ayusos-profile/usr/share/grub/themes/AyusOS/selected_c.png"
+with Image.open(Path("unpack-prior")/p) as a, Image.open(Path("unpack-current")/p) as b:
+    assert a.size==b.size,(a.size,b.size)
+    x,y=a.convert("RGBA"),b.convert("RGBA")
+    if x.tobytes()!=y.tobytes():
+        d=ImageChops.difference(x,y)
+        print("GRUB_PIXEL_DIFFERENCE",d.getbbox(),d.getextrema(),flush=True)
+        raise AssertionError("generated GRUB image pixels changed")
+    print("GRUB_GENERATED_IMAGE_EXACT_PIXELS_PASS",x.size,a.mode,b.mode,flush=True)
+PY
 # Verify actual ordinary update from old official signed snapshot via public HTTPS.
 names=(ayusos-apps ayusos-branding ayusos-control-center ayusos-icons limine-editor limine-snapper-sync)
+# Same known disposable Arch container adjustment as native publisher: test all documentation files.
+sed -Ei '\@^[[:space:]]*NoExtract[[:space:]]*=.*usr/share/(doc|man)@d' /etc/pacman.conf
 sed -i '/^\[cachyos\]$/i[ayusos]\nSigLevel = PackageRequired DatabaseRequired TrustedOnly\nServer = file://'"$PWD"'/prior\n' /etc/pacman.conf
 pacman -Syu --noconfirm "${names[@]/#/ayusos/}"
 pacman -Q "${names[@]}" | tee prior-installed

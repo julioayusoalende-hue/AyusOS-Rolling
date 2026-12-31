@@ -1,7 +1,7 @@
 name: Audit scheduled Rolling ABI rebuild 52863953258 (read only)
 on:
   push:
-    branches: [ci/audit-scheduled-52863953258]
+    branches: [ci/audit-scheduled-52863953258-v2]
 permissions:
   contents: read
 jobs:
