@@ -1,0 +1,52 @@
+name: Verify public Rolling 2.5 Archive exact signed ISO
+on:
+  push:
+    branches: [ci/verify-rolling25-archive-public]
+    paths: ['.github/workflows/verify-rolling25-archive-public.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      ISO: ayusos-rolling-2.5-x86_64.iso
+      EXPECTED: 09ccaa2604548bfe39552817ddf61c22036fbaa801cd27f1843d321c505ba7df
+      ARCHIVE: https://archive.org/download/ayusos-rolling-2.5-09ccaa260454
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 3a15e3d3121e1cc0d3d29dc9117f2211368630fc
+          persist-credentials: false
+      - name: Confirm public metadata, exact manifest and original GPG signature
+        run: |
+          set -Eeuo pipefail
+          curl -fsSL --retry 3 --max-time 90 https://archive.org/metadata/ayusos-rolling-2.5-09ccaa260454 >metadata.json
+          python3 - <<'PY'
+          import json,os
+          j=json.load(open("metadata.json")); i=os.environ["ISO"]
+          assert j["metadata"]["identifier"]=="ayusos-rolling-2.5-09ccaa260454"
+          assert "https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/tag/v2.5" in j["metadata"]["description"]
+          files={f["name"]:f for f in j["files"]}
+          assert int(files[i]["size"])==7227963392
+          assert int(files[i+".sha256"]["size"])==96 and int(files[i+".sha256.sig"]["size"])==119
+          PY
+          for suffix in sha256 sha256.sig; do
+            curl -fsSL --retry 3 --max-time 90 "$ARCHIVE/$ISO.$suffix" -o "$ISO.$suffix"
+            curl -fsSL --retry 3 --max-time 90 "https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/$ISO.$suffix" | cmp - "$ISO.$suffix"
+          done
+          printf '%s  %s\n' "$EXPECTED" "$ISO" | cmp - "$ISO.sha256"
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/julioayusoalende-hue/AyusOS-Linux/9a95195634205b4fc868dc042ad5c14637d7619f/branding/packages/ayusos.asc >official.asc
+          test "$(gpg --batch --show-keys --with-colons official.asc | awk -F: '$1=="fpr"&&!n++{print $10}')" = 6CE1E4751A400903E43BE89C57F5D9D9BB75A13D
+          gpg --dearmor <official.asc >official.gpg
+          gpgv --status-fd 1 --keyring "$PWD/official.gpg" "$ISO.sha256.sig" "$ISO.sha256" | grep -E '^\[GNUPG:\] VALIDSIG 15AB5B29EF10D50B52A5E5B4FD82E34E6FEAD5A0 .* 6CE1E4751A400903E43BE89C57F5D9D9BB75A13D$'
+          echo ARCHIVE_ROLLING25_ORIGINAL_SIGNATURE_PASS
+      - name: Verify every public ISO byte in order
+        run: |
+          set -Eeuo pipefail
+          python3 - <<'PY'
+          import importlib.util,os
+          spec=importlib.util.spec_from_file_location("archive","scripts/archive-release.py"); a=importlib.util.module_from_spec(spec);spec.loader.exec_module(a)
+          a.verify_archive(os.environ["ARCHIVE"]+"/"+os.environ["ISO"],7227963392,os.environ["EXPECTED"])
+          print("INTERNET_ARCHIVE_ROLLING_25_SIGNED_BYTES_PASS",flush=True)
+          PY
