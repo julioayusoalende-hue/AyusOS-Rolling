@@ -8,8 +8,13 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 100
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     env:
+      PART: ${{ matrix.part }}
       ISO: ayusos-rolling-2.5-x86_64.iso
       EXPECTED: 09ccaa2604548bfe39552817ddf61c22036fbaa801cd27f1843d321c505ba7df
       ARCHIVE: https://archive.org/download/ayusos-rolling-2.5-09ccaa260454
@@ -41,12 +46,39 @@ jobs:
           gpg --dearmor <official.asc >official.gpg
           gpgv --status-fd 1 --keyring "$PWD/official.gpg" "$ISO.sha256.sig" "$ISO.sha256" | grep -E '^\[GNUPG:\] VALIDSIG 15AB5B29EF10D50B52A5E5B4FD82E34E6FEAD5A0 .* 6CE1E4751A400903E43BE89C57F5D9D9BB75A13D$'
           echo ARCHIVE_ROLLING25_ORIGINAL_SIGNATURE_PASS
-      - name: Verify every public ISO byte in order
+      - name: Verify exact contiguous signed manifest part from public Archive
         run: |
           set -Eeuo pipefail
+          for f in SHA256SUMS SHA256SUMS.sig; do curl -fsSL --retry 3 --max-time 120 "https://github.com/julioayusoalende-hue/AyusOS-Rolling/releases/download/v2.5/$f" -o "$f"; done
+          gpgv --status-fd 1 --keyring "$PWD/official.gpg" SHA256SUMS.sig SHA256SUMS | grep -E '^\[GNUPG:\] VALIDSIG 15AB5B29EF10D50B52A5E5B4FD82E34E6FEAD5A0 .* 6CE1E4751A400903E43BE89C57F5D9D9BB75A13D$'
           python3 - <<'PY'
-          import importlib.util,os
-          spec=importlib.util.spec_from_file_location("archive","scripts/archive-release.py"); a=importlib.util.module_from_spec(spec);spec.loader.exec_module(a)
-          a.verify_archive(os.environ["ARCHIVE"]+"/"+os.environ["ISO"],7227963392,os.environ["EXPECTED"])
-          print("INTERNET_ARCHIVE_ROLLING_25_SIGNED_BYTES_PASS",flush=True)
+          import hashlib,os,re,subprocess,tempfile,time
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          i=int(os.environ["PART"]); iso=os.environ["ISO"]; total=7227963392; lengths=[1900000000]*3+[1527963392]
+          expected={name:h for h,name in (line.split() for line in Path("SHA256SUMS").read_text().splitlines())}
+          assert set(expected)=={iso}|{f"{iso}.part-{n:02}" for n in range(1,5)}
+          assert expected[iso]==os.environ["EXPECTED"]
+          part=f"{iso}.part-{i:02}"; start=sum(lengths[:i-1]); stop=start+lengths[i-1]
+          assert re.fullmatch("[a-f0-9]{64}",expected[part])
+          block=32*1024*1024; url=os.environ["ARCHIVE"]+"/"+iso
+          def fetch(begin):
+              end=min(begin+block,stop)-1; length=end-begin+1
+              for attempt in range(4):
+                  with tempfile.TemporaryDirectory() as t:
+                      h=Path(t)/"headers"
+                      r=subprocess.run(["curl","-fsSL","--proto","=https","--proto-redir","=https","--connect-timeout","30","--max-time","900","--range",f"{begin}-{end}","--max-filesize",str(length),"-D",str(h),url],stdout=subprocess.PIPE)
+                      hdr=h.read_text(errors="replace") if h.exists() else ""
+                      if r.returncode==0 and len(r.stdout)==length and re.search(r"(?im)^content-range:\s*bytes "+f"{begin}-{end}/{total}"+r"\s*$",hdr):
+                          return r.stdout
+                  time.sleep(2**attempt)
+              raise RuntimeError(f"Exact range unavailable {begin}-{end}")
+          d=hashlib.sha256(); n=0
+          with ThreadPoolExecutor(max_workers=3) as pool:
+              for off in range(start,stop,block*3):
+                  for data in pool.map(fetch,range(off,min(stop,off+block*3),block)):
+                      d.update(data); n+=len(data)
+                  print(f"PART {i} verified {n}/{lengths[i-1]}",flush=True)
+          assert n==lengths[i-1] and d.hexdigest()==expected[part]
+          print(f"ARCHIVE_ROLLING25_SIGNED_PART_PASS {i} {start}-{stop-1} {n} SHA256={d.hexdigest()} manifest-whole={expected[iso]}",flush=True)
           PY
