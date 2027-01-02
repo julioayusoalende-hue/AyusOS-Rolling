@@ -12,7 +12,7 @@ Prueba AyusOS desde un USB e instálalo con Calamares. El Centro de control reú
 
 La ISO completa de SourceForge se ha [verificado íntegramente, con su firma](https://github.com/julioayusoalende-hue/AyusOS-Linux/actions/runs/52994130366). **[Internet Archive · ISO completa firmada](https://archive.org/download/ayusos-rolling-2.5-09ccaa260454/ayusos-rolling-2.5-x86_64.iso)** · [SHA-256 Internet Archive](https://archive.org/download/ayusos-rolling-2.5-09ccaa260454/ayusos-rolling-2.5-x86_64.iso.sha256) · [Firma Internet Archive](https://archive.org/download/ayusos-rolling-2.5-09ccaa260454/ayusos-rolling-2.5-x86_64.iso.sha256.sig) · [verificación íntegra de los cuatro segmentos contra el manifiesto firmado](https://github.com/julioayusoalende-hue/AyusOS-Rolling/actions/runs/53051115800). Los tres canales ofrecen la misma ISO exacta.
 
-[Web oficial](https://julioayusoalende-hue.github.io/AyusOS-Linux/) · **[📚 Wiki oficial y guía de usuario](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki)** · [Guía de esta edición](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Rolling)
+[Web oficial](https://julioayusoalende-hue.github.io/AyusOS-Linux/) · **[📚 Wiki oficial y guía de usuario](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki)** · [Guía de esta edición](https://github.com/julioayusoalende-hue/AyusOS-Linux/wiki/AyusOS-Rolling) · [Comunidad oficial r/AyusOS](https://www.reddit.com/r/AyusOS/)
 
 [Instalación](#probar-e-instalar) · [Novedades](#novedades-por-pacman) · [Fondos](#galería-de-fondos) · [Soporte](#código-y-soporte) · [AyusOS Software](#ayusos-software)
 
